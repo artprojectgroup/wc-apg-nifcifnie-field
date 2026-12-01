@@ -123,7 +123,7 @@ class APG_Campo_NIF_en_Usuarios {
 	 * @return array<string,mixed> Datos de columna con NIF/phone/email añadidos.
 	 */
 	public function apg_nif_anade_campo_nif_usuario_direccion_facturacion( $campos, $cliente ) {
-		$campos['nif']   = get_user_meta( $cliente, 'billing_nif', true );
+		$campos['nif']   = apg_nif_limpia_numero( get_user_meta( $cliente, 'billing_nif', true ) );
 		$campos['phone'] = get_user_meta( $cliente, 'billing_phone', true );
 		$campos['email'] = get_user_meta( $cliente, 'billing_email', true );
 
@@ -141,7 +141,7 @@ class APG_Campo_NIF_en_Usuarios {
 	 * @return array<string,mixed> Datos de columna con NIF/phone/email añadidos.
 	 */
 	public function apg_nif_anade_campo_nif_usuario_direccion_envio( $campos, $cliente ) {
-		$campos['nif']   = get_user_meta( $cliente, 'shipping_nif', true );
+		$campos['nif']   = apg_nif_limpia_numero( get_user_meta( $cliente, 'shipping_nif', true ) );
 		$campos['phone'] = get_user_meta( $cliente, 'shipping_phone', true );
 		$campos['email'] = get_user_meta( $cliente, 'shipping_email', true );
 

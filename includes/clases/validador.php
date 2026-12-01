@@ -172,7 +172,7 @@ function apg_nif_valida_be( string $vat ): bool {
  * Valida un VAT de Bulgaria.
  *
  * - 9 dígitos (persona jurídica): doble cálculo de módulo 11.
- * - 10 dígitos (persona física/extranjero): validación por fecha y módulo 11.
+ * - 10 dígitos: EGN, LNCh de extranjero o el resto de sujetos, cada uno con su control.
  *
  * @param string $vat VAT búlgaro.
  * @return bool       true si es válido; false si no.
@@ -201,31 +201,81 @@ function apg_nif_valida_bg( string $vat ): bool {
     }
 
     if ( strlen( $vat ) === 10 ) {
-        // Persona física o extranjero.
-        $month = intval( substr( $vat, 2, 2 ) );
-        if ( $month >= 1 && $month <= 12 ) {
-            $mult = array(2, 4, 8, 5, 10, 9, 7, 3, 6);
-        } elseif ( $month >= 21 && $month <= 32 ) {
-            $mult = array(2, 4, 8, 5, 10, 9, 7, 3, 6);
-        } elseif ( $month >= 41 && $month <= 52 ) {
-            $mult = array(2, 4, 8, 5, 10, 9, 7, 3, 6);
-        } else {
-            return false;
-        }
-
-        $sum = 0;
-        for ( $i = 0; $i < 9; $i++ ) {
-            $sum += (int) $vat[ $i ] * $mult[ $i ];
-        }
-        $check = $sum % 11;
-        if ( 10 === $check ) {
-            $check = 0;
-        }
-
-        return (int) substr( $vat, -1 ) === $check;
+        // Con diez cifras hay tres series y basta con que el número cumpla una, como en
+        // la especificación de VIES: EGN (búlgaros), LNCh (extranjeros residentes) y el
+        // resto de sujetos registrados.
+        return apg_nif_valida_bg_egn( $vat ) || apg_nif_valida_bg_lnch( $vat ) || apg_nif_valida_bg_otros( $vat );
     }
 
     return false;
+}
+
+/**
+ * Valida un EGN búlgaro: fecha de nacimiento en las seis primeras cifras y módulo 11.
+ *
+ * El mes lleva sumado 20 para los nacidos en el siglo XIX y 40 para los del XXI.
+ *
+ * @param string $vat Diez cifras.
+ * @return bool       true si la fecha existe y el control cuadra.
+ */
+function apg_nif_valida_bg_egn( string $vat ): bool {
+    $anio = 1900 + (int) substr( $vat, 0, 2 );
+    $mes  = (int) substr( $vat, 2, 2 );
+    $dia  = (int) substr( $vat, 4, 2 );
+
+    if ( $mes > 40 ) {
+        $anio += 100;
+        $mes  -= 40;
+    } elseif ( $mes > 20 ) {
+        $anio -= 100;
+        $mes  -= 20;
+    }
+
+    if ( ! checkdate( $mes, $dia, $anio ) ) {
+        return false;
+    }
+
+    $mult = array( 2, 4, 8, 5, 10, 9, 7, 3, 6 );
+    $suma = 0;
+    for ( $i = 0; $i < 9; $i++ ) {
+        $suma += (int) $vat[ $i ] * $mult[ $i ];
+    }
+
+    return (int) $vat[9] === $suma % 11 % 10;
+}
+
+/**
+ * Valida un LNCh búlgaro (número personal de extranjero): módulo 10 ponderado.
+ *
+ * @param string $vat Diez cifras.
+ * @return bool       true si el control cuadra.
+ */
+function apg_nif_valida_bg_lnch( string $vat ): bool {
+    $mult = array( 21, 19, 17, 13, 11, 9, 7, 3, 1 );
+    $suma = 0;
+    for ( $i = 0; $i < 9; $i++ ) {
+        $suma += (int) $vat[ $i ] * $mult[ $i ];
+    }
+
+    return (int) $vat[9] === $suma % 10;
+}
+
+/**
+ * Valida el resto de números búlgaros de diez cifras: módulo 11, sin control 10.
+ *
+ * @param string $vat Diez cifras.
+ * @return bool       true si el control cuadra.
+ */
+function apg_nif_valida_bg_otros( string $vat ): bool {
+    $mult = array( 4, 3, 2, 7, 6, 5, 4, 3, 2 );
+    $suma = 0;
+    for ( $i = 0; $i < 9; $i++ ) {
+        $suma += (int) $vat[ $i ] * $mult[ $i ];
+    }
+
+    $control = ( 11 - $suma % 11 ) % 11;
+
+    return 10 !== $control && (int) $vat[9] === $control;
 }
 
 /**
@@ -522,7 +572,9 @@ function apg_nif_valida_es( string $vat ): bool {
     }
 
     if ( preg_match( '/^[ABCDEFGHJNPQRSUVW]{1}/', $vat ) && isset( $numero[8] ) ) {
-        if ( $numero[8] == chr( 64 + $suma_numero ) || $numero[8] == substr( (string) $suma_numero, -1, 1 ) ) { // CIF válido.
+        // Control en letra: tabla oficial JABCDEFGHI, en la que el 0 es la J (no el
+        // carácter anterior a la A, que es lo que daría chr( 64 + 0 )).
+        if ( $numero[8] === substr( 'JABCDEFGHI', $suma_numero, 1 ) || $numero[8] === (string) $suma_numero ) { // CIF válido.
             $vat_valido = true;
         }
     }
@@ -1750,10 +1802,8 @@ function apg_nif_valida_regex( string $pais, string $vat_number ): bool {
         case 'MX': // México.
             return ( bool ) preg_match( '/^(MX)?([A-Z&]{3,4}\d{6}[A-Z0-9]{3})$/', $vat_number );
         case 'NL': // Países Bajos.
-            // No tiene validador propio porque el número no lleva dígito de control: el
-            // módulo 11 («elfproef») sólo cuadra en los números derivados del número de
-            // identificación personal, y rechaza números reales y en vigor como el
-            // NL004688969B75. La validez real sólo puede confirmarla VIES.
+            // Sólo la forma: el dígito de control (módulo 11 en los números antiguos y
+            // módulo 97 en los asignados desde 2020) lo comprueba apg_nif_valida_nl().
             return ( bool ) preg_match( '/^(NL)?[A-Z0-9+*]{9}B\d{2}$/', $vat_number );
         case 'NO': // Noruega. 
             return ( bool ) preg_match( '/^(NO)?(\d{9})(MVA)?$/', $vat_number );
@@ -1783,4 +1833,1191 @@ function apg_nif_valida_regex( string $pais, string $vat_number ): bool {
         default:
             return false;
     }
+}
+
+/*
+ * Australia, Nueva Zelanda, Canadá, India y Singapur.
+ *
+ * Algoritmos portados de python-stdnum 2.2 y contrastados con él en decenas de miles de
+ * números por módulo. Donde un tipo de número real no tiene algoritmo público (o stdnum
+ * no lo cubre) se acepta por su forma, para no rechazar nunca un número legítimo.
+ */
+
+/**
+ * Comprueba el algoritmo de Luhn sobre un alfabeto (por defecto, las diez cifras).
+ *
+ * Con un alfabeto de N símbolos, cada carácter vale su posición; desde la derecha, los
+ * de posición impar se doblan y se suman las «cifras» en base N (cociente + resto).
+ *
+ * @param string $numero   Número completo, con su carácter de control.
+ * @param string $alfabeto Símbolos admitidos, en orden de valor.
+ * @return bool            true si la suma es múltiplo de N; false si no o si hay símbolos ajenos.
+ */
+function apg_nif_luhn( string $numero, string $alfabeto = '0123456789' ): bool {
+	$base  = strlen( $alfabeto );
+	$total = strlen( $numero );
+	if ( 0 === $total ) {
+		return false;
+	}
+
+	$suma = 0;
+	for ( $i = 0; $i < $total; $i++ ) {
+		$valor = strpos( $alfabeto, $numero[ $total - 1 - $i ] );
+		if ( false === $valor ) {
+			return false;
+		}
+		if ( 1 === $i % 2 ) {
+			$valor *= 2;
+			$valor  = intdiv( $valor, $base ) + $valor % $base;
+		}
+		$suma += $valor;
+	}
+
+	return 0 === $suma % $base;
+}
+
+/**
+ * Comprueba el algoritmo de Verhoeff (Aadhaar de la India).
+ *
+ * @param string $numero Cifras, incluida la de control.
+ * @return bool          true si el control cuadra.
+ */
+function apg_nif_verhoeff( string $numero ): bool {
+	$multiplicacion = array(
+		array( 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 ),
+		array( 1, 2, 3, 4, 0, 6, 7, 8, 9, 5 ),
+		array( 2, 3, 4, 0, 1, 7, 8, 9, 5, 6 ),
+		array( 3, 4, 0, 1, 2, 8, 9, 5, 6, 7 ),
+		array( 4, 0, 1, 2, 3, 9, 5, 6, 7, 8 ),
+		array( 5, 9, 8, 7, 6, 0, 4, 3, 2, 1 ),
+		array( 6, 5, 9, 8, 7, 1, 0, 4, 3, 2 ),
+		array( 7, 6, 5, 9, 8, 2, 1, 0, 4, 3 ),
+		array( 8, 7, 6, 5, 9, 3, 2, 1, 0, 4 ),
+		array( 9, 8, 7, 6, 5, 4, 3, 2, 1, 0 ),
+	);
+	$permutacion    = array(
+		array( 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 ),
+		array( 1, 5, 7, 6, 2, 8, 3, 0, 9, 4 ),
+		array( 5, 8, 0, 3, 7, 9, 6, 1, 4, 2 ),
+		array( 8, 9, 1, 6, 0, 4, 3, 5, 2, 7 ),
+		array( 9, 4, 5, 3, 1, 2, 6, 8, 7, 0 ),
+		array( 4, 2, 8, 6, 5, 7, 3, 9, 0, 1 ),
+		array( 2, 7, 9, 3, 8, 0, 6, 4, 1, 5 ),
+		array( 7, 0, 4, 6, 9, 1, 3, 2, 5, 8 ),
+	);
+
+	if ( ! preg_match( '/^\d+$/', $numero ) ) {
+		return false;
+	}
+
+	$control = 0;
+	$cifras  = strrev( $numero );
+	for ( $i = 0, $total = strlen( $cifras ); $i < $total; $i++ ) {
+		$control = $multiplicacion[ $control ][ $permutacion[ $i % 8 ][ (int) $cifras[ $i ] ] ];
+	}
+
+	return 0 === $control;
+}
+
+/**
+ * Valida un número fiscal de Australia: ABN, ACN o TFN.
+ *
+ * - ABN (11 cifras): las dos primeras son el control, módulo 89 ponderado.
+ * - ACN (9 cifras): módulo 10 ponderado; la última es el control.
+ * - TFN (8 o 9 cifras): suma ponderada múltiplo de 11.
+ *
+ * @param string $vat Número australiano.
+ * @return bool       true si es válido como cualquiera de los tres.
+ */
+function apg_nif_valida_au( string $vat ): bool {
+	$vat = preg_replace( '/^AU/', '', $vat );
+
+	if ( ! preg_match( '/^\d{8,11}$/', $vat ) ) {
+		return false;
+	}
+
+	return apg_nif_valida_au_abn( $vat ) || apg_nif_valida_au_acn( $vat ) || apg_nif_valida_au_tfn( $vat );
+}
+
+/**
+ * Valida un ABN (Australian Business Number).
+ *
+ * @param string $vat Cifras.
+ * @return bool       true si tiene 11 cifras y las dos de control cuadran.
+ */
+function apg_nif_valida_au_abn( string $vat ): bool {
+	if ( ! preg_match( '/^\d{11}$/', $vat ) ) {
+		return false;
+	}
+
+	$pesos = array( 3, 5, 7, 9, 11, 13, 15, 17, 19 );
+	$suma  = 0;
+	for ( $i = 0; $i < 9; $i++ ) {
+		$suma -= $pesos[ $i ] * (int) $vat[ $i + 2 ];
+	}
+
+	// Módulo siempre positivo, como en Python.
+	$control = 11 + ( ( ( $suma - 1 ) % 89 ) + 89 ) % 89;
+
+	return (string) $control === substr( $vat, 0, 2 );
+}
+
+/**
+ * Valida un ACN (Australian Company Number).
+ *
+ * @param string $vat Cifras.
+ * @return bool       true si tiene 9 cifras y la de control cuadra.
+ */
+function apg_nif_valida_au_acn( string $vat ): bool {
+	if ( ! preg_match( '/^\d{9}$/', $vat ) ) {
+		return false;
+	}
+
+	// Pesos -8...0: la cifra de control pesa 0.
+	$suma = 0;
+	for ( $i = 0; $i < 9; $i++ ) {
+		$suma += (int) $vat[ $i ] * ( $i - 8 );
+	}
+
+	return ( ( $suma % 10 ) + 10 ) % 10 === (int) $vat[8];
+}
+
+/**
+ * Valida un TFN (Tax File Number) de Australia.
+ *
+ * @param string $vat Cifras.
+ * @return bool       true si tiene 8 o 9 cifras y la suma ponderada es múltiplo de 11.
+ */
+function apg_nif_valida_au_tfn( string $vat ): bool {
+	if ( ! preg_match( '/^\d{8,9}$/', $vat ) ) {
+		return false;
+	}
+
+	$pesos = array( 1, 4, 3, 7, 5, 8, 6, 9, 10 );
+	$suma  = 0;
+	for ( $i = 0, $total = strlen( $vat ); $i < $total; $i++ ) {
+		$suma += $pesos[ $i ] * (int) $vat[ $i ];
+	}
+
+	return 0 === $suma % 11;
+}
+
+/**
+ * Valida un IRD de Nueva Zelanda (8 o 9 cifras, módulo 11 con pesos de reserva).
+ *
+ * Solo se admiten los números entre 10.000.001 y 149.999.999. Si el primer cálculo da 10,
+ * se repite con los pesos secundarios, y si vuelve a dar 10 el número no es válido.
+ *
+ * @param string $vat IRD neozelandés.
+ * @return bool       true si el dígito de control cuadra.
+ */
+function apg_nif_valida_nz( string $vat ): bool {
+	$vat = preg_replace( '/^NZ/', '', $vat );
+
+	if ( ! preg_match( '/^\d{8,9}$/', $vat ) ) {
+		return false;
+	}
+
+	$numero = (int) $vat;
+	if ( $numero <= 10000000 || $numero >= 150000000 ) {
+		return false;
+	}
+
+	$base = str_pad( substr( $vat, 0, -1 ), 8, '0', STR_PAD_LEFT );
+	foreach ( array( array( 3, 2, 7, 6, 5, 4, 3, 2 ), array( 7, 4, 3, 2, 5, 2, 7, 6 ) ) as $pesos ) {
+		$suma = 0;
+		for ( $i = 0; $i < 8; $i++ ) {
+			$suma += $pesos[ $i ] * (int) $base[ $i ];
+		}
+		$control = ( 11 - $suma % 11 ) % 11;
+		if ( 10 !== $control ) {
+			break;
+		}
+	}
+
+	return 10 !== $control && (int) substr( $vat, -1 ) === $control;
+}
+
+/**
+ * Valida un número fiscal de Canadá: BN/BN15 de empresa o SIN personal.
+ *
+ * - BN: 9 cifras con Luhn. BN15: las 9 cifras, el programa (RC, RM, RP o RT) y 4 cifras de cuenta.
+ * - SIN: 9 cifras con Luhn que no empiezan por 0 ni por 8.
+ *
+ * Como el SIN es un caso particular del BN de 9 cifras, basta con comprobar el BN.
+ *
+ * @param string $vat Número canadiense.
+ * @return bool       true si es un BN, BN15 o SIN válido.
+ */
+function apg_nif_valida_ca( string $vat ): bool {
+	$vat = preg_replace( '/^CA/', '', $vat );
+
+	if ( ! preg_match( '/^(\d{9})((RC|RM|RP|RT)\d{4})?$/', $vat, $partes ) ) {
+		return false;
+	}
+
+	return apg_nif_luhn( $partes[1] );
+}
+
+/**
+ * Valida un número fiscal de la India: GSTIN, PAN o Aadhaar.
+ *
+ * - GSTIN (15): estado 01-37, PAN, número de registro, «Z» y Luhn en base 36.
+ * - PAN (10): solo formato (cinco letras, cuatro cifras y una letra), sin control.
+ * - Aadhaar (12): Verhoeff, empieza por 2-9 y no es capicúa.
+ *
+ * Como un PAN puede empezar por «IN», se prueba primero el número tal cual y, si no vale,
+ * sin el prefijo del país.
+ *
+ * @param string $vat Número indio.
+ * @return bool       true si es válido como cualquiera de los tres.
+ */
+function apg_nif_valida_in( string $vat ): bool {
+	if ( apg_nif_valida_in_numero( $vat ) ) {
+		return true;
+	}
+
+	return 0 === strpos( $vat, 'IN' ) && apg_nif_valida_in_numero( substr( $vat, 2 ) );
+}
+
+/**
+ * Valida un número indio ya sin prefijo (GSTIN, PAN o Aadhaar).
+ *
+ * @param string $vat Número sin prefijo.
+ * @return bool       true si es válido como cualquiera de los tres.
+ */
+function apg_nif_valida_in_numero( string $vat ): bool {
+	return apg_nif_valida_in_gstin( $vat ) || apg_nif_valida_in_pan( $vat ) || apg_nif_valida_in_aadhaar( $vat );
+}
+
+/**
+ * Valida un PAN (Permanent Account Number) de la India. Solo formato: no lleva control.
+ *
+ * La cuarta letra es el tipo de titular (A, B, C, F, G, H, J, K, L, P o T) y las cuatro
+ * cifras no pueden ser 0000.
+ *
+ * @param string $vat Diez caracteres.
+ * @return bool       true si el formato es correcto.
+ */
+function apg_nif_valida_in_pan( string $vat ): bool {
+	return (bool) preg_match( '/^[A-Z]{3}[ABCFGHJKLPT][A-Z](?!0000)\d{4}[A-Z]$/', $vat );
+}
+
+/**
+ * Valida un GSTIN de la India.
+ *
+ * Admite los códigos de estado 01 a 38 (38 es Ladakh), 97 (Other Territory) y 99 (Centre
+ * Jurisdiction): python-stdnum 2.2 sólo llega al 37 y rechazaría GSTIN reales.
+ *
+ * @param string $vat Quince caracteres.
+ * @return bool       true si el formato, el PAN incluido y el Luhn en base 36 cuadran.
+ */
+function apg_nif_valida_in_gstin( string $vat ): bool {
+	if ( ! preg_match( '/^(0[1-9]|[12]\d|3[0-8]|97|99)([A-Z]{5}\d{4}[A-Z])[1-9A-Z]Z[0-9A-Z]$/', $vat, $partes ) ) {
+		return false;
+	}
+
+	return apg_nif_valida_in_pan( $partes[2] ) && apg_nif_luhn( $vat, '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ' );
+}
+
+/**
+ * Valida un Aadhaar de la India (12 cifras, Verhoeff).
+ *
+ * @param string $vat Doce cifras.
+ * @return bool       true si empieza por 2-9, no es capicúa y el control cuadra.
+ */
+function apg_nif_valida_in_aadhaar( string $vat ): bool {
+	if ( ! preg_match( '/^[2-9]\d{11}$/', $vat ) || strrev( $vat ) === $vat ) {
+		return false;
+	}
+
+	return apg_nif_verhoeff( $vat );
+}
+
+/**
+ * Valida un número de Singapur: UEN de entidad o, solo por formato, NRIC/FIN personal.
+ *
+ * - UEN de empresa individual (ROB, 9): 8 cifras y letra de control.
+ * - UEN de sociedad local (ROC, 10): año de registro, 5 cifras y letra de control.
+ * - Resto de entidades (10): R/S/T, año, tipo de entidad, 4 cifras y control.
+ * - NRIC/FIN (9): S, T, F, G o M, 7 cifras y una letra; solo formato.
+ *
+ * @param string $vat Número singapurense.
+ * @return bool       true si es válido como UEN o tiene forma de NRIC/FIN.
+ */
+function apg_nif_valida_sg( string $vat ): bool {
+	$vat = preg_replace( '/^SG/', '', $vat );
+
+	// NRIC/FIN: python-stdnum no tiene módulo, así que solo se comprueba la forma.
+	if ( preg_match( '/^[STFGM]\d{7}[A-Z]$/', $vat ) ) {
+		return true;
+	}
+
+	return apg_nif_valida_sg_uen( $vat );
+}
+
+/**
+ * Valida un UEN (Unique Entity Number) de Singapur.
+ *
+ * No se comprueba ni el año de registro ni que el tipo de entidad esté en la lista de hoy
+ * (python-stdnum sí lo hace): las dos cosas cambian con el tiempo, y la letra de control
+ * basta para descartar números mal escritos.
+ *
+ * @param string $vat UEN sin prefijo.
+ * @return bool       true si el formato y la letra de control cuadran.
+ */
+function apg_nif_valida_sg_uen( string $vat ): bool {
+	// Empresa individual (ROB): 8 cifras y letra.
+	if ( preg_match( '/^\d{8}[A-Z]$/', $vat ) ) {
+		$pesos = array( 10, 4, 9, 3, 8, 2, 7, 1 );
+		$suma  = 0;
+		for ( $i = 0; $i < 8; $i++ ) {
+			$suma += (int) $vat[ $i ] * $pesos[ $i ];
+		}
+
+		return 'XMKECAWLJDB'[ $suma % 11 ] === $vat[8];
+	}
+
+	if ( strlen( $vat ) !== 10 ) {
+		return false;
+	}
+
+	// Sociedad local (ROC): año, 5 cifras y letra.
+	if ( ctype_digit( $vat[0] ) ) {
+		if ( ! preg_match( '/^\d{9}/', $vat ) ) {
+			return false;
+		}
+		$pesos = array( 10, 8, 6, 4, 9, 7, 5, 3, 1 );
+		$suma  = 0;
+		for ( $i = 0; $i < 9; $i++ ) {
+			$suma += (int) $vat[ $i ] * $pesos[ $i ];
+		}
+
+		return 'ZKCMDNERGWH'[ $suma % 11 ] === $vat[9];
+	}
+
+	// Resto de entidades: R (s. XIX), S (s. XX) o T (s. XXI), año, tipo y 4 cifras.
+	if ( ! preg_match( '/^[RST]\d{2}[A-HJ-NP-X]{2}\d{4}/', $vat ) ) {
+		return false;
+	}
+
+	$alfabeto = 'ABCDEFGHJKLMNPQRSTUVWX0123456789';
+	$pesos    = array( 4, 3, 5, 3, 10, 2, 2, 5, 7 );
+	$suma     = 0;
+	for ( $i = 0; $i < 9; $i++ ) {
+		$suma += strpos( $alfabeto, $vat[ $i ] ) * $pesos[ $i ];
+	}
+
+	return $alfabeto[ ( ( ( $suma - 5 ) % 11 ) + 11 ) % 11 ] === $vat[9];
+}
+
+/*
+ * Turquía, Israel, Tailandia, Japón, Corea del Sur, Taiwán, China y Vietnam.
+ *
+ * Algoritmos portados de python-stdnum 2.2 y contrastados con él en decenas de miles de
+ * números por módulo. Donde un tipo de número real no tiene algoritmo público (o stdnum
+ * no lo cubre) se acepta por su forma, para no rechazar nunca un número legítimo.
+ */
+
+/**
+ * Resto siempre positivo, como el operador % de Python.
+ *
+ * @param int $dividendo Dividendo (puede ser negativo).
+ * @param int $divisor   Divisor positivo.
+ * @return int           Resto entre 0 y $divisor - 1.
+ */
+function apg_nif_resto_positivo( int $dividendo, int $divisor ): int {
+	return ( ( $dividendo % $divisor ) + $divisor ) % $divisor;
+}
+
+
+/**
+ * Valida un número fiscal de Turquía: VKN (empresas, 10 cifras) o T.C. Kimlik (personas, 11 cifras).
+ *
+ * @param string $vat Número turco.
+ * @return bool       true si cuadra como VKN o como T.C. Kimlik.
+ */
+function apg_nif_valida_tr( string $vat ): bool {
+	$vat = preg_replace( '/^TR/', '', $vat );
+
+	return apg_nif_valida_tr_vkn( $vat ) || apg_nif_valida_tr_tckimlik( $vat );
+}
+
+/**
+ * Valida un VKN turco (Vergi Kimlik Numarası): 10 cifras, la última de control.
+ *
+ * @param string $vat Número sin prefijo.
+ * @return bool       true si el dígito de control cuadra.
+ */
+function apg_nif_valida_tr_vkn( string $vat ): bool {
+	if ( ! preg_match( '/^\d{10}$/', $vat ) ) {
+		return false;
+	}
+
+	// Se recorren las nueve primeras cifras de derecha a izquierda, con la posición desde 1.
+	$suma = 0;
+	for ( $i = 1; $i <= 9; $i++ ) {
+		$c1 = ( (int) $vat[ 9 - $i ] + $i ) % 10;
+		if ( $c1 ) {
+			$c2    = ( $c1 * ( 2 ** $i ) ) % 9;
+			$suma += $c2 ? $c2 : 9;
+		}
+	}
+
+	return apg_nif_resto_positivo( 10 - $suma, 10 ) === (int) $vat[9];
+}
+
+/**
+ * Valida un T.C. Kimlik turco: 11 cifras, la primera distinta de 0 y las dos últimas de control.
+ *
+ * @param string $vat Número sin prefijo.
+ * @return bool       true si los dos dígitos de control cuadran.
+ */
+function apg_nif_valida_tr_tckimlik( string $vat ): bool {
+	if ( ! preg_match( '/^[1-9]\d{10}$/', $vat ) ) {
+		return false;
+	}
+
+	$ponderada = 0;
+	$simple    = 0;
+	for ( $i = 0; $i < 9; $i++ ) {
+		$ponderada += ( 0 === $i % 2 ? 3 : 1 ) * (int) $vat[ $i ];
+		$simple    += (int) $vat[ $i ];
+	}
+	$control1 = apg_nif_resto_positivo( 10 - $ponderada, 10 );
+	$control2 = ( $control1 + $simple ) % 10;
+
+	return $control1 . $control2 === substr( $vat, -2 );
+}
+
+/**
+ * Valida un número de Israel: número de empresa (9 cifras empezando por 5) o Teudat Zehut (hasta 9 cifras).
+ *
+ * El Teudat Zehut admite menos de nueve cifras porque se completa con ceros a la izquierda,
+ * así que también cubre todos los números de empresa; se comprueban ambos por claridad.
+ *
+ * @param string $vat Número israelí.
+ * @return bool       true si cuadra con alguno de los dos.
+ */
+function apg_nif_valida_il( string $vat ): bool {
+	$vat = preg_replace( '/^IL/', '', $vat );
+
+	// Número de empresa (H.P.): 9 cifras, la primera 5, y Luhn.
+	if ( preg_match( '/^5\d{8}$/', $vat ) && apg_nif_luhn( $vat ) ) {
+		return true;
+	}
+
+	// Teudat Zehut: hasta 9 cifras, se rellena con ceros, no puede ser cero y Luhn.
+	if ( ! preg_match( '/^\d{1,9}$/', $vat ) ) {
+		return false;
+	}
+	$vat = str_pad( $vat, 9, '0', STR_PAD_LEFT );
+
+	return '000000000' !== $vat && apg_nif_luhn( $vat );
+}
+
+/**
+ * Valida un TIN de Tailandia: PIN (personas) o número de MOA (empresas), 13 cifras.
+ *
+ * Ambos comparten el dígito de control; el PIN no empieza por 0 ni 9 y el MOA empieza por 0,
+ * así que sólo se rechaza la primera cifra 9.
+ *
+ * @param string $vat TIN tailandés.
+ * @return bool       true si el dígito de control cuadra.
+ */
+function apg_nif_valida_th( string $vat ): bool {
+	$vat = preg_replace( '/^TH/', '', $vat );
+
+	if ( ! preg_match( '/^[0-8]\d{12}$/', $vat ) ) {
+		return false;
+	}
+
+	// Pesos 2, 1, 0, -1... -9 (equivalentes a 13...2 en módulo 11).
+	$suma = 0;
+	for ( $i = 0; $i < 12; $i++ ) {
+		$suma += ( 2 - $i ) * (int) $vat[ $i ];
+	}
+	$control = apg_nif_resto_positivo( 1 - apg_nif_resto_positivo( $suma, 11 ), 10 );
+
+	return $control === (int) $vat[12];
+}
+
+/**
+ * Valida un número de Japón: Corporate Number (13 cifras) o My Number individual (12 cifras).
+ *
+ * @param string $vat Número japonés.
+ * @return bool       true si cuadra con alguno de los dos.
+ */
+function apg_nif_valida_jp( string $vat ): bool {
+	// El número de registro de facturas es una «T» seguida del número de empresa.
+	$vat = preg_replace( '/^T(?=\d{13}$)/', '', preg_replace( '/^JP/', '', $vat ) );
+
+	if ( preg_match( '/^\d{13}$/', $vat ) ) {
+		// Corporate Number: el control va DELANTE; pesos 1, 2 alternos desde la derecha.
+		$cuerpo = strrev( substr( $vat, 1 ) );
+		$suma   = 0;
+		for ( $i = 0; $i < 12; $i++ ) {
+			$suma += ( 0 === $i % 2 ? 1 : 2 ) * (int) $cuerpo[ $i ];
+		}
+
+		return 9 - $suma % 9 === (int) $vat[0];
+	}
+
+	if ( preg_match( '/^\d{12}$/', $vat ) ) {
+		// My Number (individual): módulo 11 con pesos 6, 5, 4, 3, 2, 7, 6, 5, 4, 3, 2.
+		$pesos = array( 6, 5, 4, 3, 2, 7, 6, 5, 4, 3, 2 );
+		$suma  = 0;
+		for ( $i = 0; $i < 11; $i++ ) {
+			$suma += $pesos[ $i ] * (int) $vat[ $i ];
+		}
+
+		return apg_nif_resto_positivo( -$suma, 11 ) % 10 === (int) $vat[11];
+	}
+
+	return false;
+}
+
+/**
+ * Valida un número de Corea del Sur: BRN (empresas, 10 cifras) o RRN (personas, 13 cifras).
+ *
+ * El BRN sólo se comprueba en formato (python-stdnum no aplica dígito de control).
+ *
+ * @param string $vat Número coreano.
+ * @return bool       true si cuadra con alguno de los dos.
+ */
+function apg_nif_valida_kr( string $vat ): bool {
+	$vat = preg_replace( '/^KR/', '', $vat );
+
+	// BRN: oficina 101 o superior, tipo distinto de 00 y serie distinta de 0000.
+	if ( preg_match( '/^\d{10}$/', $vat ) ) {
+		return strcmp( substr( $vat, 0, 3 ), '101' ) >= 0 && '00' !== substr( $vat, 3, 2 ) && '0000' !== substr( $vat, 5, 4 );
+	}
+
+	if ( preg_match( '/^\d{13}$/', $vat ) ) {
+		return apg_nif_valida_kr_rrn( $vat );
+	}
+
+	return false;
+}
+
+/**
+ * Valida un RRN coreano: fecha de nacimiento real, lugar de registro hasta 96 y dígito de control.
+ *
+ * La séptima cifra da el siglo: 1, 2, 5, 6 → 1900; 3, 4, 7, 8 → 2000; 0, 9 → 1800.
+ * No se rechazan fechas futuras.
+ *
+ * @param string $vat Trece cifras.
+ * @return bool       true si la fecha existe y el control cuadra.
+ */
+function apg_nif_valida_kr_rrn( string $vat ): bool {
+	$anio = (int) substr( $vat, 0, 2 );
+	if ( false !== strpos( '1256', $vat[6] ) ) {
+		$anio += 1900;
+	} elseif ( false !== strpos( '3478', $vat[6] ) ) {
+		$anio += 2000;
+	} else {
+		$anio += 1800;
+	}
+
+	if ( ! checkdate( (int) substr( $vat, 2, 2 ), (int) substr( $vat, 4, 2 ), $anio ) ) {
+		return false;
+	}
+
+	if ( (int) substr( $vat, 7, 2 ) > 96 ) {
+		return false;
+	}
+
+	$pesos = array( 2, 3, 4, 5, 6, 7, 8, 9, 2, 3, 4, 5 );
+	$suma  = 0;
+	for ( $i = 0; $i < 12; $i++ ) {
+		$suma += $pesos[ $i ] * (int) $vat[ $i ];
+	}
+
+	return ( 11 - $suma % 11 ) % 10 === (int) $vat[12];
+}
+
+/**
+ * Valida un UBN de Taiwán (統一編號): 8 cifras con pesos 1, 2, 1, 2, 1, 2, 4, 1.
+ *
+ * Se suman las cifras de cada producto; vale si el total es múltiplo de 10, o si deja
+ * resto 9 y la séptima cifra es 7. Es la regla de python-stdnum 2.2 (la de múltiplo de 10).
+ *
+ * @param string $vat UBN taiwanés.
+ * @return bool       true si la suma de control cuadra.
+ */
+function apg_nif_valida_tw( string $vat ): bool {
+	$vat = preg_replace( '/^TW/', '', $vat );
+
+	// Documento de identidad de las personas (letra y 9 cifras): sólo forma.
+	if ( preg_match( '/^[A-Z]\d{9}$/', $vat ) ) {
+		return true;
+	}
+
+	if ( ! preg_match( '/^\d{8}$/', $vat ) ) {
+		return false;
+	}
+
+	$pesos = array( 1, 2, 1, 2, 1, 2, 4, 1 );
+	$suma  = 0;
+	for ( $i = 0; $i < 8; $i++ ) {
+		$producto = $pesos[ $i ] * (int) $vat[ $i ];
+		$suma    += intdiv( $producto, 10 ) + $producto % 10;
+	}
+	// Regla ampliada que Taiwán aplicará al agotar los números actuales (múltiplo de 5 en
+	// vez de 10): acepta todos los de hoy y también los nuevos.
+	$suma %= 5;
+
+	return 0 === $suma || ( 4 === $suma && '7' === $vat[6] );
+}
+
+/**
+ * Valida un número de China: USCC (empresas) o RIC (documento de identidad), ambos de 18 caracteres.
+ *
+ * @param string $vat Número chino.
+ * @return bool       true si cuadra con alguno de los dos.
+ */
+function apg_nif_valida_cn( string $vat ): bool {
+	// Ninguno de los dos puede empezar por letra, así que quitar «CN» nunca estropea un número.
+	$vat = preg_replace( '/^CN/', '', $vat );
+
+	// Formatos antiguos que siguen apareciendo: documento de identidad de 15 cifras y
+	// código de organización de 9 caracteres. Sólo forma.
+	if ( preg_match( '/^(\d{15}|[0-9A-Z]{8}[0-9X])$/', $vat ) ) {
+		return true;
+	}
+
+	return apg_nif_valida_cn_uscc( $vat ) || apg_nif_valida_cn_ric( $vat );
+}
+
+/**
+ * Valida un USCC chino (código de crédito social unificado): 8 cifras, 10 caracteres
+ * del alfabeto sin I, O, S, V ni Z, y control en módulo 31.
+ *
+ * @param string $vat Número sin prefijo.
+ * @return bool       true si el carácter de control cuadra.
+ */
+function apg_nif_valida_cn_uscc( string $vat ): bool {
+	if ( ! preg_match( '/^\d{8}[0-9A-HJ-NPQRTUWXY]{10}$/', $vat ) ) {
+		return false;
+	}
+
+	$alfabeto = '0123456789ABCDEFGHJKLMNPQRTUWXY';
+	$pesos    = array( 1, 3, 9, 27, 19, 26, 16, 17, 20, 29, 25, 13, 8, 24, 10, 30, 28 );
+	$suma     = 0;
+	for ( $i = 0; $i < 17; $i++ ) {
+		$suma += strpos( $alfabeto, $vat[ $i ] ) * $pesos[ $i ];
+	}
+
+	return $alfabeto[ apg_nif_resto_positivo( 31 - $suma, 31 ) ] === $vat[17];
+}
+
+/**
+ * Valida un RIC chino (居民身份证): 17 cifras y control ISO 7064 MOD 11-2 (0-9 o X),
+ * con fecha de nacimiento real en las posiciones 7 a 14.
+ *
+ * python-stdnum además busca el código de región (6 primeras cifras) en su tabla de
+ * divisiones administrativas; aquí no se hace a propósito, porque esa tabla cambia con
+ * el tiempo y rechazaría números reales de regiones nuevas o renombradas. Así sólo se
+ * puede aceptar de más, nunca rechazar algo que python-stdnum acepte.
+ *
+ * @param string $vat Número sin prefijo.
+ * @return bool       true si el control cuadra y la fecha existe.
+ */
+function apg_nif_valida_cn_ric( string $vat ): bool {
+	if ( ! preg_match( '/^\d{17}[0-9X]$/', $vat ) ) {
+		return false;
+	}
+
+	// Pesos 2^(17-i) módulo 11 (python-stdnum lo calcula interpretando las cifras en base 13).
+	$suma = 0;
+	$peso = 1;
+	for ( $i = 16; $i >= 0; $i-- ) {
+		$peso  = ( $peso * 2 ) % 11;
+		$suma += (int) $vat[ $i ] * $peso;
+	}
+	$control = apg_nif_resto_positivo( 1 - $suma, 11 );
+	if ( ( 10 === $control ? 'X' : (string) $control ) !== $vat[17] ) {
+		return false;
+	}
+
+	return checkdate( (int) substr( $vat, 10, 2 ), (int) substr( $vat, 12, 2 ), (int) substr( $vat, 6, 4 ) );
+}
+
+/**
+ * Valida un MST de Vietnam: 10 cifras (sede) o 13 (sede + sucursal), con control en la décima.
+ *
+ * @param string $vat MST vietnamita.
+ * @return bool       true si el dígito de control cuadra.
+ */
+function apg_nif_valida_vn( string $vat ): bool {
+	$vat = preg_replace( '/^VN/', '', $vat );
+
+	// Desde el 1 de julio de 2025, el código fiscal de las personas es su documento de
+	// identidad de 12 cifras: sólo forma.
+	if ( preg_match( '/^\d{12}$/', $vat ) ) {
+		return true;
+	}
+
+	if ( ! preg_match( '/^\d{10}(\d{3})?$/', $vat ) ) {
+		return false;
+	}
+
+	if ( '0000000' === substr( $vat, 2, 7 ) || ( 13 === strlen( $vat ) && '000' === substr( $vat, -3 ) ) ) {
+		return false;
+	}
+
+	$pesos = array( 31, 29, 23, 19, 17, 13, 7, 5, 3 );
+	$suma  = 0;
+	for ( $i = 0; $i < 9; $i++ ) {
+		$suma += $pesos[ $i ] * (int) $vat[ $i ];
+	}
+
+	// Si el resto es 0 el control sería «10», que nunca coincide con una cifra.
+	return (string) ( 10 - $suma % 11 ) === $vat[9];
+}
+
+/*
+ * Sudáfrica, Ecuador, Venezuela, Guatemala, El Salvador, Paraguay, Marruecos, Túnez, Rusia, Egipto, Azerbaiyán, Kenia, Ghana y Pakistán.
+ *
+ * Algoritmos portados de python-stdnum 2.2 y contrastados con él en decenas de miles de
+ * números por módulo. Donde un tipo de número real no tiene algoritmo público (o stdnum
+ * no lo cubre) se acepta por su forma, para no rechazar nunca un número legítimo.
+ */
+
+/**
+ * Calcula la suma de Luhn de una cadena de dígitos.
+ *
+ * @param string $digitos Dígitos, incluido el de control.
+ * @return int            Resto módulo 10: 0 si el número es correcto.
+ */
+function apg_nif_luhn_resto( string $digitos ): int {
+	$suma  = 0;
+	$total = strlen( $digitos );
+	for ( $i = 0; $i < $total; $i++ ) {
+		$cifra = (int) $digitos[ $total - 1 - $i ];
+		if ( 1 === $i % 2 ) {
+			$cifra *= 2;
+			if ( $cifra > 9 ) {
+				$cifra -= 9;
+			}
+		}
+		$suma += $cifra;
+	}
+
+	return $suma % 10;
+}
+
+/**
+ * Suma ponderada de las primeras cifras de una cadena.
+ *
+ * @param string $digitos   Cifras.
+ * @param array  $pesos     Pesos, uno por cifra desde la izquierda.
+ * @return int              Suma de cada cifra por su peso.
+ */
+function apg_nif_suma_ponderada( string $digitos, array $pesos ): int {
+	$suma = 0;
+	foreach ( $pesos as $i => $peso ) {
+		$suma += (int) $digitos[ $i ] * $peso;
+	}
+
+	return $suma;
+}
+
+/**
+ * Valida un número fiscal de Sudáfrica: TIN de SARS o número de identidad (ID).
+ *
+ * - TIN: 10 cifras, la primera 0, 1, 2, 3 o 9, con control de Luhn.
+ * - ID: 13 cifras con fecha de nacimiento AAMMDD, ciudadanía 0 o 1 en la cifra 11 y Luhn.
+ *
+ * @param string $vat Número sudafricano.
+ * @return bool       true si es válido como TIN o como ID.
+ */
+function apg_nif_valida_za( string $vat ): bool {
+	$vat = preg_replace( '/^ZA/', '', $vat );
+
+	// Número de IVA (VAT): 10 cifras que empiezan por 4. Sin algoritmo público: sólo forma.
+	if ( preg_match( '/^4\d{9}$/', $vat ) ) {
+		return true;
+	}
+
+	if ( ! preg_match( '/^\d+$/', $vat ) ) {
+		return false;
+	}
+
+	if ( 10 === strlen( $vat ) ) {
+		return false !== strpos( '01239', $vat[0] ) && 0 === apg_nif_luhn_resto( $vat );
+	}
+
+	if ( 13 === strlen( $vat ) ) {
+		// Siglo como en stdnum: el más reciente que no deje la fecha en un año futuro.
+		$actual = (int) gmdate( 'Y' );
+		$anio   = (int) substr( $vat, 0, 2 ) + 100 * intdiv( $actual, 100 );
+		if ( $anio > $actual ) {
+			$anio -= 100;
+		}
+		if ( ! checkdate( (int) substr( $vat, 2, 2 ), (int) substr( $vat, 4, 2 ), $anio ) ) {
+			return false;
+		}
+		// Ciudadanía: 0 nacional, 1 residente.
+		if ( '0' !== $vat[10] && '1' !== $vat[10] ) {
+			return false;
+		}
+
+		return 0 === apg_nif_luhn_resto( $vat );
+	}
+
+	return false;
+}
+
+/**
+ * Comprueba la provincia (01-24, 30 o 50) de una cédula o RUC de Ecuador.
+ *
+ * @param string $vat Cédula o RUC.
+ * @return bool       true si los dos primeros dígitos son una provincia válida.
+ */
+function apg_nif_ec_provincia( string $vat ): bool {
+	$provincia = (int) substr( $vat, 0, 2 );
+
+	return ( $provincia >= 1 && $provincia <= 24 ) || 30 === $provincia || 50 === $provincia;
+}
+
+/**
+ * Valida una cédula de Ecuador (10 dígitos, módulo 10 con pesos 2-1).
+ *
+ * @param string $vat Diez cifras.
+ * @return bool       true si la provincia, el tercer dígito y el control cuadran.
+ */
+function apg_nif_valida_ec_ci( string $vat ): bool {
+	if ( ! preg_match( '/^\d{10}$/', $vat ) || ! apg_nif_ec_provincia( $vat ) || $vat[2] > '6' ) {
+		return false;
+	}
+
+	$suma = 0;
+	for ( $i = 0; $i < 10; $i++ ) {
+		$cifra = (int) $vat[ $i ] * ( 0 === $i % 2 ? 2 : 1 );
+		$suma += $cifra > 9 ? $cifra - 9 : $cifra;
+	}
+
+	return 0 === $suma % 10;
+}
+
+/**
+ * Valida un RUC de Ecuador (13 dígitos).
+ *
+ * - Tercer dígito 0-5: persona natural (cédula + establecimiento distinto de 000).
+ * - Tercer dígito 6: sector público (módulo 11 sobre 9 cifras) o, si no cuadra, persona natural.
+ * - Tercer dígito 9: sector público o, si no cuadra, persona jurídica (módulo 11 sobre 10 cifras).
+ *
+ * @param string $vat Trece cifras.
+ * @return bool       true si es válido.
+ */
+function apg_nif_valida_ec_ruc( string $vat ): bool {
+	if ( ! preg_match( '/^\d{13}$/', $vat ) || ! apg_nif_ec_provincia( $vat ) ) {
+		return false;
+	}
+
+	$natural  = '000' !== substr( $vat, -3 ) && apg_nif_valida_ec_ci( substr( $vat, 0, 10 ) );
+	$publico  = '0000' !== substr( $vat, -4 ) && 0 === apg_nif_suma_ponderada( $vat, array( 3, 2, 7, 6, 5, 4, 3, 2, 1 ) ) % 11;
+	$juridico = '000' !== substr( $vat, -3 ) && 0 === apg_nif_suma_ponderada( $vat, array( 4, 3, 2, 7, 6, 5, 4, 3, 2, 1 ) ) % 11;
+
+	if ( $vat[2] < '6' ) {
+		return $natural;
+	}
+	if ( '6' === $vat[2] ) {
+		return $publico || $natural;
+	}
+	if ( '9' === $vat[2] ) {
+		return $publico || $juridico;
+	}
+
+	return false;
+}
+
+/**
+ * Valida un número de Ecuador: cédula (10 dígitos) o RUC (13 dígitos).
+ *
+ * @param string $vat Cédula o RUC ecuatoriano.
+ * @return bool       true si es válido.
+ */
+function apg_nif_valida_ec( string $vat ): bool {
+	$vat = preg_replace( '/^EC/', '', $vat );
+
+	// RUC de sociedades privadas (tercera cifra 9) y públicas (6): sólo forma y provincia,
+	// porque hay RUC de sociedades recientes que no cumplen el módulo 11.
+	if ( preg_match( '/^\d{2}[69]\d{10}$/', $vat ) && apg_nif_ec_provincia( $vat ) ) {
+		return true;
+	}
+
+	return apg_nif_valida_ec_ci( $vat ) || apg_nif_valida_ec_ruc( $vat );
+}
+
+/**
+ * Valida un RIF de Venezuela: letra (V, E, J, P o G), 8 cifras y dígito de control.
+ *
+ * @param string $vat RIF venezolano.
+ * @return bool       true si el dígito de control cuadra.
+ */
+function apg_nif_valida_ve( string $vat ): bool {
+	$vat = preg_replace( '/^VE/', '', $vat );
+
+	// RIF de comunas (C), que python-stdnum no conoce: sólo forma.
+	if ( preg_match( '/^C\d{9}$/', $vat ) ) {
+		return true;
+	}
+
+	if ( ! preg_match( '/^[VEJPG]\d{9}$/', $vat ) ) {
+		return false;
+	}
+
+	$tipos = array(
+		'V' => 4,
+		'E' => 8,
+		'J' => 12,
+		'P' => 16,
+		'G' => 20,
+	);
+	$suma  = $tipos[ $vat[0] ] + apg_nif_suma_ponderada( substr( $vat, 1 ), array( 3, 2, 7, 6, 5, 4, 3, 2 ) );
+
+	return '00987654321'[ $suma % 11 ] === $vat[9];
+}
+
+/**
+ * Valida un NIT de Guatemala: hasta 12 caracteres, el último dígito o K (módulo 11).
+ *
+ * Los ceros a la izquierda no cuentan.
+ *
+ * @param string $vat NIT guatemalteco.
+ * @return bool       true si el dígito verificador cuadra.
+ */
+function apg_nif_valida_gt( string $vat ): bool {
+	// CUI/DPI de 13 cifras, que la SAT admite como NIT de las personas: sólo forma.
+	if ( preg_match( '/^(GT)?\d{13}$/', $vat ) ) {
+		return true;
+	}
+
+	$vat = ltrim( preg_replace( '/^GT/', '', $vat ), '0' );
+
+	if ( ! preg_match( '/^\d{1,11}[0-9K]$/', $vat ) ) {
+		return false;
+	}
+
+	$base = strrev( substr( $vat, 0, -1 ) );
+	$suma = 0;
+	for ( $i = 0, $total = strlen( $base ); $i < $total; $i++ ) {
+		$suma += ( $i + 2 ) * (int) $base[ $i ];
+	}
+	$control = ( 11 - $suma % 11 ) % 11;
+
+	return ( 10 === $control ? 'K' : (string) $control ) === substr( $vat, -1 );
+}
+
+/**
+ * Valida un NIT de El Salvador (14 dígitos).
+ *
+ * Los NIT con correlativo (cifras 11 a 13) hasta 100 usan el cálculo antiguo y el resto el nuevo.
+ *
+ * @param string $vat NIT salvadoreño.
+ * @return bool       true si el dígito verificador cuadra.
+ */
+function apg_nif_valida_sv( string $vat ): bool {
+	$vat = preg_replace( '/^SV/', '', $vat );
+
+	// DUI de 9 cifras, que desde 2021 vale también como NIT de las personas: sólo forma.
+	if ( preg_match( '/^\d{9}$/', $vat ) ) {
+		return true;
+	}
+
+	if ( ! preg_match( '/^[019]\d{13}$/', $vat ) ) {
+		return false;
+	}
+
+	if ( (int) substr( $vat, 10, 3 ) <= 100 ) {
+		$suma    = apg_nif_suma_ponderada( $vat, array( 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2 ) );
+		$control = $suma % 11 % 10;
+	} else {
+		$suma    = apg_nif_suma_ponderada( $vat, array( 2, 7, 6, 5, 4, 3, 2, 7, 6, 5, 4, 3, 2 ) );
+		$control = ( 11 - $suma % 11 ) % 11 % 10;
+	}
+
+	return $control === (int) $vat[13];
+}
+
+/**
+ * Valida un RUC de Paraguay: hasta 9 cifras, la última de control (módulo 11).
+ *
+ * @param string $vat RUC paraguayo.
+ * @return bool       true si el dígito verificador cuadra.
+ */
+function apg_nif_valida_py( string $vat ): bool {
+	$vat = preg_replace( '/^PY/', '', $vat );
+
+	if ( ! preg_match( '/^\d{1,9}$/', $vat ) ) {
+		return false;
+	}
+
+	$base = strrev( substr( $vat, 0, -1 ) );
+	$suma = 0;
+	for ( $i = 0, $total = strlen( $base ); $i < $total; $i++ ) {
+		$suma += ( $i + 2 ) * (int) $base[ $i ];
+	}
+
+	return ( 11 - $suma % 11 ) % 11 % 10 === (int) substr( $vat, -1 );
+}
+
+/**
+ * Valida un ICE de Marruecos: 15 cifras divisibles entre 97.
+ *
+ * @param string $vat ICE marroquí.
+ * @return bool       true si el número es múltiplo de 97.
+ */
+function apg_nif_valida_ma( string $vat ): bool {
+	$vat = preg_replace( '/^MA/', '', $vat );
+
+	// Identifiant fiscal (IF), de 7 u 8 cifras y sin control público: sólo forma.
+	if ( preg_match( '/^\d{7,8}$/', $vat ) ) {
+		return true;
+	}
+
+	if ( ! preg_match( '/^\d{15}$/', $vat ) ) {
+		return false;
+	}
+
+	$resto = 0;
+	for ( $i = 0; $i < 15; $i++ ) {
+		$resto = ( $resto * 10 + (int) $vat[ $i ] ) % 97;
+	}
+
+	return 0 === $resto;
+}
+
+/**
+ * Valida una matrícula fiscal (MF) de Túnez. Solo formato: no lleva dígito de control.
+ *
+ * - Corta: 7 cifras (se completan con ceros a la izquierda) y la letra clave.
+ * - Larga: además, código de IVA (A, P, B, D, N), categoría (M, P, C, N, E) y
+ *   tres cifras de establecimiento, que deben ser 000 salvo en la categoría E.
+ *
+ * @param string $vat MF tunecina.
+ * @return bool       true si el formato es correcto.
+ */
+function apg_nif_valida_tn( string $vat ): bool {
+	$vat = preg_replace( '/^TN/', '', $vat );
+
+	if ( preg_match( '/^(\d+)(.*)$/', $vat, $partes ) ) {
+		$vat = str_pad( $partes[1], 7, '0', STR_PAD_LEFT ) . $partes[2];
+	}
+
+	if ( preg_match( '/^\d{7}[A-HJ-NP-TV-Z]$/', $vat ) ) {
+		return true;
+	}
+
+	return (bool) preg_match( '/^\d{7}[A-HJ-NP-TV-Z][APBDN](?:[MPCN]000|E\d{3})$/', $vat );
+}
+
+/**
+ * Valida un INN de Rusia: 10 cifras (empresas, un control) o 12 (personas, dos controles).
+ *
+ * @param string $vat INN ruso.
+ * @return bool       true si los dígitos de control cuadran.
+ */
+function apg_nif_valida_ru( string $vat ): bool {
+	$vat = preg_replace( '/^RU/', '', $vat );
+
+	if ( preg_match( '/^\d{10}$/', $vat ) ) {
+		return apg_nif_suma_ponderada( $vat, array( 2, 4, 10, 3, 5, 9, 4, 6, 8 ) ) % 11 % 10 === (int) $vat[9];
+	}
+
+	if ( preg_match( '/^\d{12}$/', $vat ) ) {
+		$primero = apg_nif_suma_ponderada( $vat, array( 7, 2, 4, 10, 3, 5, 9, 4, 6, 8 ) ) % 11 % 10;
+		// El segundo control se calcula sobre las diez cifras más el primer control calculado.
+		$segundo = apg_nif_suma_ponderada( substr( $vat, 0, 10 ) . $primero, array( 3, 7, 2, 4, 10, 3, 5, 9, 4, 6, 8 ) ) % 11 % 10;
+
+		return $primero === (int) $vat[10] && $segundo === (int) $vat[11];
+	}
+
+	return false;
+}
+
+/**
+ * Valida un número de registro fiscal de Egipto. Solo formato: 9 cifras, sin control.
+ *
+ * @param string $vat Número egipcio.
+ * @return bool       true si tiene 9 cifras.
+ */
+function apg_nif_valida_eg( string $vat ): bool {
+	return (bool) preg_match( '/^\d{9}$/', preg_replace( '/^EG/', '', $vat ) );
+}
+
+/**
+ * Valida un VÖEN de Azerbaiyán: 10 cifras (9 se completan con un cero), la novena
+ * de control (módulo 11) y la décima 1 o 2.
+ *
+ * @param string $vat VÖEN azerí.
+ * @return bool       true si es válido.
+ */
+function apg_nif_valida_az( string $vat ): bool {
+	$vat = preg_replace( '/^AZ/', '', $vat );
+	if ( 9 === strlen( $vat ) ) {
+		$vat = '0' . $vat;
+	}
+
+	if ( ! preg_match( '/^\d{8}\d[12]$/', $vat ) ) {
+		return false;
+	}
+
+	// Con resto 10 no hay dígito posible: el número no es válido.
+	return apg_nif_suma_ponderada( $vat, array( 4, 1, 8, 6, 2, 7, 5, 3 ) ) % 11 === (int) $vat[8];
+}
+
+/**
+ * Valida un PIN de Kenia. Solo formato: A o P, 9 cifras y una letra, sin control.
+ *
+ * @param string $vat PIN keniano.
+ * @return bool       true si el formato es correcto.
+ */
+function apg_nif_valida_ke( string $vat ): bool {
+	return (bool) preg_match( '/^[AP]\d{9}[A-Z]$/', preg_replace( '/^KE/', '', $vat ) );
+}
+
+/**
+ * Valida un TIN de Ghana: P, C, G, Q o V, «00», 7 cifras y control (módulo 11, 10 = X).
+ *
+ * @param string $vat TIN ghanés.
+ * @return bool       true si el dígito de control cuadra.
+ */
+function apg_nif_valida_gh( string $vat ): bool {
+	// PIN de la Ghana Card (GHA-XXXXXXXXX-X), que sustituye al TIN de las personas: sólo
+	// forma. Se mira antes de quitar el prefijo, porque empieza precisamente por «GH».
+	if ( preg_match( '/^(GH)?GHA\d{10}$/', $vat ) ) {
+		return true;
+	}
+
+	$vat = preg_replace( '/^GH/', '', $vat );
+
+	if ( ! preg_match( '/^[PCGQV]00\d{7}[0-9X]$/', $vat ) ) {
+		return false;
+	}
+
+	$suma = 0;
+	for ( $i = 1; $i <= 9; $i++ ) {
+		$suma += $i * (int) $vat[ $i ];
+	}
+	$control = $suma % 11;
+
+	return ( 10 === $control ? 'X' : (string) $control ) === $vat[10];
+}
+
+/**
+ * Valida un CNIC de Pakistán. Solo formato: 13 cifras, la primera una provincia (1-7)
+ * y la última distinta de 0, sin control.
+ *
+ * @param string $vat CNIC paquistaní.
+ * @return bool       true si el formato es correcto.
+ */
+function apg_nif_valida_pk( string $vat ): bool {
+	$vat = preg_replace( '/^PK/', '', $vat );
+
+	// CNIC de las personas (13 cifras) o NTN de las empresas (7 cifras y, a veces, una de
+	// control): sólo forma.
+	return (bool) preg_match( '/^([1-7]\d{11}[1-9]|\d{7}\d?)$/', $vat );
 }

@@ -29,12 +29,77 @@ class APG_NIF_Help {
 			return;
 		}
 
+		// La pestaña del comprobador tiene su propia ayuda.
+		if ( 'comprobador' === APG_Campo_NIF::pestana_actual() ) {
+			self::add_tabs_comprobador();
+
+			return;
+		}
+
 		// La pantalla cuelga del menú de WooCommerce y WooCommerce ya ha añadido sus propios
 		// paneles y su lateral (en current_screen, antes que este load-): sólo queda la ayuda de
 		// este plugin.
 		$screen->remove_help_tabs();
 
 		foreach ( self::get_panels() as $id => $panel ) {
+			$screen->add_help_tab(
+				array(
+					'id'      => 'apg_nif_help_' . $id,
+					'title'   => $panel['title'],
+					'content' => self::render( $panel['items'] ),
+				)
+			);
+		}
+
+		$screen->set_help_sidebar(
+			'<p><strong>' . esc_html__( 'More help', 'wc-apg-nifcifnie-field' ) . '</strong></p>' .
+			'<p><a href="' . esc_url( self::documentacion() ) . '" target="_blank">' . esc_html__( 'Full documentation', 'wc-apg-nifcifnie-field' ) . '</a></p>'
+		);
+	}
+
+	/**
+	 * Ayuda de la pantalla del comprobador de datos fiscales.
+	 *
+	 * @return void
+	 */
+	public static function add_tabs_comprobador() {
+		$screen = get_current_screen();
+		if ( ! $screen ) {
+			return;
+		}
+
+		$screen->remove_help_tabs();
+
+		$paneles = array(
+			'checker' => array(
+				'title' => __( 'What it checks', 'wc-apg-nifcifnie-field' ),
+				'items' => array(
+					__( 'Reviews the orders of the period and statuses you choose and lists, for each one, what it lacks to issue a full invoice. It only reads: it does not issue, sign or number invoices, and it never changes an order. What an invoice must contain depends on your country and your business, so take it as a diagnosis to review with your advisor, not as a certificate.', 'wc-apg-nifcifnie-field' ),
+					__( 'No NIF/CIF/NIE/VAT number', 'wc-apg-nifcifnie-field' )                       => __( 'the order has no tax number. A full invoice needs one; some countries allow a simplified invoice without it under a certain amount.', 'wc-apg-nifcifnie-field' ),
+					__( 'NIF/CIF/NIE/VAT number not valid for its country', 'wc-apg-nifcifnie-field' ) => __( 'the number fails the official check digit of the billing country, the same check the checkout uses. Countries the plugin cannot validate are not flagged.', 'wc-apg-nifcifnie-field' ),
+					__( 'No name or company name', 'wc-apg-nifcifnie-field' )                         => __( 'neither the first and last name nor the company are filled in.', 'wc-apg-nifcifnie-field' ),
+					__( 'Company tax number without company name', 'wc-apg-nifcifnie-field' )        => __( 'a Spanish company tax number (CIF) with the company field empty: a company is invoiced by its registered name, not by the name of whoever placed the order.', 'wc-apg-nifcifnie-field' ),
+					__( 'Incomplete billing address', 'wc-apg-nifcifnie-field' )                      => __( 'street, city, postcode or state empty, counting only the fields WooCommerce requires in that country.', 'wc-apg-nifcifnie-field' ),
+					__( 'No VAT broken down and no exemption recorded', 'wc-apg-nifcifnie-field' )    => __( 'an order inside the European Union with taxes switched on, a total above zero, no tax and no VAT exemption. Sales outside the European Union are not flagged.', 'wc-apg-nifcifnie-field' ),
+					__( 'Tax line without its rate stored', 'wc-apg-nifcifnie-field' )                => __( 'the order keeps the tax amount but not the percentage, which happens with orders from before WooCommerce 3.7.', 'wc-apg-nifcifnie-field' ),
+					__( 'VAT exempt without a valid VAT number', 'wc-apg-nifcifnie-field' )           => __( 'the order was placed without VAT but has no tax number, or one that fails the check.', 'wc-apg-nifcifnie-field' ),
+				),
+			),
+			'numbering' => array(
+				'title' => __( 'Invoice numbering', 'wc-apg-nifcifnie-field' ),
+				'items' => array(
+					__( 'The plugin does not number invoices. If you use PDF Invoices & Packing Slips for WooCommerce or WebToffee PDF Invoices, it reads the number they gave each order and looks for missing and repeated numbers. Each series is what surrounds the number (prefix and suffix) plus the year, because many shops start again every January. Only the range between the lowest and the highest number of the period is checked, so choose whole months or years. Another invoicing plugin can be added with the apg_nif_claves_numero_factura filter, which receives the list of order meta keys to read.', 'wc-apg-nifcifnie-field' ),
+				),
+			),
+			'limits' => array(
+				'title' => __( 'Large shops', 'wc-apg-nifcifnie-field' ),
+				'items' => array(
+					__( 'Up to 1,000 orders are reviewed at once, the most recent of the period, and the screen tells you when there were more. Choose shorter periods, or raise the limit with the apg_nif_comprobador_maximo filter if your server can take it.', 'wc-apg-nifcifnie-field' ),
+				),
+			),
+		);
+
+		foreach ( $paneles as $id => $panel ) {
 			$screen->add_help_tab(
 				array(
 					'id'      => 'apg_nif_help_' . $id,
@@ -72,13 +137,23 @@ class APG_NIF_Help {
 
 		foreach ( $items as $term => $text ) {
 			if ( is_int( $term ) ) {
-				$html .= '<p>' . esc_html( $text ) . '</p>';
+				$html .= '<p>' . self::codigo( esc_html( $text ) ) . '</p>';
 			} else {
-				$list .= '<li><strong>' . esc_html( $term ) . '</strong>: ' . esc_html( $text ) . '</li>';
+				$list .= '<li><strong>' . esc_html( $term ) . '</strong>: ' . self::codigo( esc_html( $text ) ) . '</li>';
 			}
 		}
 
 		return $html . ( '' !== $list ? '<ul>' . $list . '</ul>' : '' );
+	}
+
+	/**
+	 * Envuelve en <code> los filtros del plugin citados en un texto ya escapado.
+	 *
+	 * @param string $texto Texto escapado.
+	 * @return string
+	 */
+	public static function codigo( string $texto ): string {
+		return preg_replace( '/\bapg_nif_[a-z_]+\b/', '<code>$0</code>', $texto );
 	}
 
 	/**
@@ -115,6 +190,7 @@ class APG_NIF_Help {
 				'items' => array(
 					__( 'Whether the number is checked before the order goes through, or simply stored as typed.', 'wc-apg-nifcifnie-field' ),
 					__( 'Validate field?', 'wc-apg-nifcifnie-field' ) => __( 'checks that the number is a real NIF, CIF or NIE, letter included, and stops the order with the error message above if it is not. Unticked, anything the customer types is accepted.', 'wc-apg-nifcifnie-field' ),
+					__( 'Check in official registers?', 'wc-apg-nifcifnie-field' ) => __( 'besides the format, asks the official business register of the customer\'s country whether the number exists, for the countries that offer a free public register (listed under the box). Only business numbers are looked up: in many countries a private customer\'s tax number is their identity card number, which is not in these registers, so it is never asked about. Within the European Union this also checks national business numbers that VIES does not know. A number the register does not know stops the order like a wrong one. If the register does not answer, the format decides, so a slow or broken register never blocks a sale. Answers are kept for 30 days, or 1 day when the number does not exist.', 'wc-apg-nifcifnie-field' ),
 				),
 			),
 
@@ -127,6 +203,8 @@ class APG_NIF_Help {
 					__( 'VIES VAT number field placeholder', 'wc-apg-nifcifnie-field' )       => __( 'the hint inside that field, also NIF/CIF/NIE/VAT number by default.', 'wc-apg-nifcifnie-field' ),
 					__( 'VIES VAT number error message', 'wc-apg-nifcifnie-field' )           => __( 'what the customer reads when VIES answers that the number does not exist. Please enter a valid VIES VAT number. by default.', 'wc-apg-nifcifnie-field' ),
 					__( 'VIES VAT number request error message', 'wc-apg-nifcifnie-field' )   => __( 'what the customer reads when VIES cannot answer because the shop has made too many requests in a short time. This is not a wrong number: it is the register asking you to wait.', 'wc-apg-nifcifnie-field' ),
+					__( 'Country that decides the VAT exemption', 'wc-apg-nifcifnie-field' ) => __( 'the exemption only applies when the sale goes to another country of the European Union, and this setting says which address tells it. Billing address, the default, is how the plugin has always worked, and changing it changes the VAT your customers pay, so do it only if your advisor tells you so. With the address WooCommerce uses, the plugin follows WooCommerce > Settings > Tax > Calculate tax based on: if that is the shipping address, a customer billed in your country with a VAT number from another one and shipping there gets the exemption; local pickup counts as a sale in your country, as it does for WooCommerce; and a cart with only virtual or downloadable products has no shipping address, so the billing country decides, which is where the business that buys a digital service is based. In both cases a VAT number shipped to your own country never gets the exemption, and the VAT number always belongs to the billing country.', 'wc-apg-nifcifnie-field' ),
+					__( 'If VIES does not answer', 'wc-apg-nifcifnie-field' )                => __( 'what happens when the VIES service of the customer\'s country is down or busy, which happens often with some countries. Charge VAT, the default, lets the order go through with VAT and tells the customer so. Apply the exemption and check the number later places the order without VAT, as long as the number has a valid format, and checks it again in VIES every hour for up to 7 days: the result is written in the order notes, and the Tax data check tab lists the orders still waiting, the ones VIES refused and the ones it never confirmed. If the number turns out not to be valid, or VIES never answers, the site administrator gets an email to sort out the VAT with the customer.', 'wc-apg-nifcifnie-field' ),
 				),
 			),
 

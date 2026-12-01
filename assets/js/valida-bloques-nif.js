@@ -199,6 +199,24 @@ jQuery(document).ready(function ($) {
         }
     });
 
+    // Envía al servidor la dirección que el Bloque todavía tiene pendiente de enviar.
+    function enviaDireccionPendiente() {
+        try {
+            const datos = window.wp?.data;
+            const cliente = datos?.select("wc/store/cart")?.getCustomerData?.();
+            const actualiza = datos?.dispatch("wc/store/cart")?.updateCustomerData;
+            if (!cliente || typeof actualiza !== "function") {
+                return Promise.resolve();
+            }
+            return Promise.resolve(actualiza({
+                billing_address: cliente.billingAddress,
+                shipping_address: cliente.shippingAddress,
+            }, true)).catch(() => {});
+        } catch (e) {
+            return Promise.resolve();
+        }
+    }
+
     // Pide al servidor que recalcule la exención de IVA. Nunca se le indica el resultado:
     // el servidor revalida el NIF/VAT por su cuenta y decide si aplica la exención.
     function actualizaExencionIva(datos) {
@@ -406,7 +424,7 @@ jQuery(document).ready(function ($) {
                                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 24 24" width="24" height="24" aria-hidden="true" focusable="false">
                                          <path d="M10 2c4.42 0 8 3.58 8 8s-3.58 8-8 8-8-3.58-8-8 3.58-8 8-8zm1.13 9.38l.35-6.46H8.52l.35 6.46h2.26zm-.09 3.36c.24-.23.37-.55.37-.96 0-.42-.12-.74-.36-.97s-.59-.35-1.06-.35-.82.12-1.07.35-.37.55-.37.97c0 .41.13.73.38.96.26.23.61.34 1.06.34s.8-.11 1.05-.34z"></path>
                                      </svg>
-                                     <span>${escHtml(apg_nif_ajax.vies_info)}</span>
+                                     <span>${escHtml(res.provisional ? apg_nif_ajax.vies_info_provisional : apg_nif_ajax.vies_info)}</span>
                                  </p>
                              </div>`
                         );
@@ -423,7 +441,9 @@ jQuery(document).ready(function ($) {
                             $(errorDivSelector).remove();
                             $(errorPSelector).remove();
                             $(infoDivSelector).remove();
-                            wrapperRow.after(
+                            // Dentro del propio campo, como pinta WooCommerce sus errores: fuera de él,
+                            // el aviso entra en la rejilla del formulario y se coloca al lado del campo.
+                            wrapper.find('label').after(
                                 `<div id="${escHtml(errorDivId)}" class="wc-block-components-validation-error" role="alert">
                                      <p id="${escHtml(errorPId)}">
                                          <svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 24 24" width="24" height="24" aria-hidden="true" focusable="false">
@@ -456,7 +476,7 @@ jQuery(document).ready(function ($) {
                                              <svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 24 24" width="24" height="24" aria-hidden="true" focusable="false">
                                                  <path d="M10 2c4.42 0 8 3.58 8 8s-3.58 8-8 8-8-3.58-8-8 3.58-8 8-8zm1.13 9.38l.35-6.46H8.52l.35 6.46h2.26zm-.09 3.36c.24-.23.37-.55.37-.96 0-.42-.12-.74-.36-.97s-.59-.35-1.06-.35-.82.12-1.07.35-.37.55-.37.97c0 .41.13.73.38.96.26.23.61.34 1.06.34s.8-.11 1.05-.34z"></path>
                                              </svg>
-                                             <span>${escHtml(apg_nif_ajax.vies_info)}</span>
+                                             <span>${escHtml(res.provisional ? apg_nif_ajax.vies_info_provisional : apg_nif_ajax.vies_info)}</span>
                                          </p>
                                      </div>`
                                 );
@@ -481,7 +501,11 @@ jQuery(document).ready(function ($) {
                         // Solo actualiza totales si la petición ha tenido éxito
                         if (data.success) {
                             const extensionCartUpdate = getExtensionCartUpdate();
-                            const p = extensionCartUpdate ? extensionCartUpdate({ namespace: "apg_nif_valida_vies" }) : Promise.resolve();
+                            // extensionCartUpdate() sustituye el carrito del navegador por el del
+                            // servidor. El Bloque envía la dirección con un retardo de 1,5 s: si el
+                            // cliente escribe el NIF justo después, la dirección aún no ha llegado y
+                            // el refresco la borra del formulario. Se envía antes, con la API pública.
+                            const p = enviaDireccionPendiente().then(() => extensionCartUpdate ? extensionCartUpdate({ namespace: "apg_nif_valida_vies" }) : undefined);
                             p.finally(() => {
                                 restoreRememberedValue(formulario);
                                 if (window.wp?.data) {

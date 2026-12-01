@@ -228,7 +228,7 @@ add_filter(
 			// Recupera el NIF del meta del usuario.
 			$nif = get_user_meta( $user_id, 'billing_nif', true );
 			if ( '' !== $nif && null !== $nif ) {
-				$response->data['billing_nif'] = $nif;
+				$response->data['billing_nif'] = function_exists( 'apg_nif_limpia_numero' ) ? apg_nif_limpia_numero( $nif ) : sanitize_text_field( (string) $nif );
 			} else {
 				$response->data['billing_nif'] = '';
 			}

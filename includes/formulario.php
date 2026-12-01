@@ -40,6 +40,7 @@ $tab = 1;
     </h2>
     <h3><a href="<?php echo esc_url( apg_nif_enlace( 'plugin_url' ) ); ?>"
             title="Art Project Group"><?php echo esc_attr( $apg_nif['plugin'] ); ?></a></h3>
+    <?php APG_Campo_NIF::pestanas( 'ajustes' ); ?>
     <p>
         <?php esc_html_e( 'Add to WooCommerce a NIF/CIF/NIE field, validate the field before submission and let the admin configure the billing and shipping forms.', 'wc-apg-nifcifnie-field' ); ?>
     </p>
@@ -193,6 +194,31 @@ $tab = 1;
                         <?php checked( isset( $apg_nif_settings['validacion'] ) ? $apg_nif_settings['validacion'] : '', 1 ); ?>
                         tabindex="<?php echo esc_html( $tab ); $tab++; ?>" /></td>
             </tr>
+			<?php
+			// Países con registro oficial consultable, con el nombre que les da WooCommerce.
+			$apg_nif_paises_registro = array();
+			foreach ( array_keys( APG_NIF_Registros::registros() ) as $apg_nif_codigo ) {
+				$apg_nif_paises_registro[] = isset( WC()->countries->countries[ $apg_nif_codigo ] ) ? WC()->countries->countries[ $apg_nif_codigo ] : $apg_nif_codigo;
+			}
+			sort( $apg_nif_paises_registro );
+			?>
+            <tr valign="top">
+                <th scope="row" class="titledesc">
+                    <label for="apg_nif_settings[validacion_registro]">
+                        <?php esc_html_e( 'Check in official registers?', 'wc-apg-nifcifnie-field' ); ?>
+                        <span class="woocommerce-help-tip"
+                            data-tip="<?php esc_attr_e( 'Besides the format, asks the official business register of the customer\'s country whether the number exists. Only for countries with a free public register, and only for business numbers: a private customer\'s number is never looked up.', 'wc-apg-nifcifnie-field' ); ?>"></span>
+                    </label>
+                </th>
+                <td class="forminp"><input id="apg_nif_settings[validacion_registro]" name="apg_nif_settings[validacion_registro]"
+                        type="checkbox" value="1"
+                        <?php checked( isset( $apg_nif_settings['validacion_registro'] ) ? $apg_nif_settings['validacion_registro'] : '', 1 ); ?>
+                        tabindex="<?php echo esc_html( $tab ); $tab++; ?>" />
+                    <p class="description"><?php
+						/* translators: %s: list of countries. */
+						echo esc_html( sprintf( __( 'Countries checked: %s. If the register does not answer, the number is accepted as long as its format is valid.', 'wc-apg-nifcifnie-field' ), implode( ', ', $apg_nif_paises_registro ) ) );
+					?></p></td>
+            </tr>
             <?php if ( class_exists( 'SoapClient' ) ) : ?>
             <tr valign="top" id="vies">
                 <th scope="row" class="titledesc">
@@ -263,6 +289,59 @@ $tab = 1;
                         value="<?php echo ( isset( $apg_nif_settings['error_vies_max'] ) && ! empty( $apg_nif_settings['error_vies_max'] ) ? esc_attr( $apg_nif_settings['error_vies_max'] ) : esc_attr__( 'Error: maximum number of concurrent requests exceeded.', 'wc-apg-nifcifnie-field' ) ); ?>"
                         tabindex="<?php echo esc_html( $tab ); $tab++; ?>"
                         placeholder="<?php esc_attr_e( 'Please enter a valid VIES VAT number.', 'wc-apg-nifcifnie-field' ); ?>" />
+                </td>
+            </tr>
+            <?php
+			// Cómo calcula WooCommerce los impuestos, para que se vea al elegir.
+			$apg_nif_calculo_wc = array(
+				'shipping' => __( 'Customer shipping address', 'wc-apg-nifcifnie-field' ),
+				'billing'  => __( 'Customer billing address', 'wc-apg-nifcifnie-field' ),
+				'base'     => __( 'Shop base address', 'wc-apg-nifcifnie-field' ),
+			);
+			$apg_nif_calculo_actual = get_option( 'woocommerce_tax_based_on', 'shipping' );
+			$apg_nif_exencion_pais  = isset( $apg_nif_settings['exencion_pais'] ) ? $apg_nif_settings['exencion_pais'] : 'facturacion';
+			?>
+            <tr valign="top" class="vies">
+                <th scope="row" class="titledesc">
+                    <label for="apg_nif_settings[exencion_pais]">
+                        <?php esc_html_e( 'Country that decides the VAT exemption', 'wc-apg-nifcifnie-field' ); ?>
+                        <span class="woocommerce-help-tip"
+                            data-tip="<?php esc_attr_e( 'Which address tells whether the sale goes to another country of the European Union. Keep the billing address unless your advisor tells you otherwise: it is how the plugin has always worked.', 'wc-apg-nifcifnie-field' ); ?>"></span>
+                    </label>
+                </th>
+                <td class="forminp">
+                    <select id="apg_nif_settings[exencion_pais]" name="apg_nif_settings[exencion_pais]" class="wc-enhanced-select"
+                        tabindex="<?php echo esc_html( $tab ); $tab++; ?>">
+                        <option value="facturacion" <?php selected( $apg_nif_exencion_pais, 'facturacion' ); ?>><?php esc_html_e( 'Billing address (default)', 'wc-apg-nifcifnie-field' ); ?></option>
+                        <option value="woocommerce" <?php selected( $apg_nif_exencion_pais, 'woocommerce' ); ?>><?php esc_html_e( 'The address WooCommerce uses to calculate taxes', 'wc-apg-nifcifnie-field' ); ?></option>
+                    </select>
+                    <p class="description"><?php
+						printf(
+							/* translators: 1: current value of WooCommerce "Calculate tax based on" setting, 2: opening link tag, 3: closing link tag */
+							esc_html__( 'WooCommerce now calculates taxes based on: %1$s (%2$schange it in the tax settings%3$s). In both cases, a VAT number shipped to your own country never gets the exemption.', 'wc-apg-nifcifnie-field' ),
+							'<strong>' . esc_html( isset( $apg_nif_calculo_wc[ $apg_nif_calculo_actual ] ) ? $apg_nif_calculo_wc[ $apg_nif_calculo_actual ] : $apg_nif_calculo_actual ) . '</strong>',
+							'<a href="' . esc_url( admin_url( 'admin.php?page=wc-settings&tab=tax' ) ) . '">',
+							'</a>'
+						);
+					?></p>
+                </td>
+            </tr>
+			<?php $apg_nif_vies_provisional = isset( $apg_nif_settings['vies_provisional'] ) ? $apg_nif_settings['vies_provisional'] : '0'; ?>
+            <tr valign="top" class="vies">
+                <th scope="row" class="titledesc">
+                    <label for="apg_nif_settings[vies_provisional]">
+                        <?php esc_html_e( 'If VIES does not answer', 'wc-apg-nifcifnie-field' ); ?>
+                        <span class="woocommerce-help-tip"
+                            data-tip="<?php esc_attr_e( 'What to do when the VIES service of the customer\'s country is down or busy at the moment of the purchase.', 'wc-apg-nifcifnie-field' ); ?>"></span>
+                    </label>
+                </th>
+                <td class="forminp">
+                    <select id="apg_nif_settings[vies_provisional]" name="apg_nif_settings[vies_provisional]" class="wc-enhanced-select"
+                        tabindex="<?php echo esc_html( $tab ); $tab++; ?>">
+                        <option value="0" <?php selected( $apg_nif_vies_provisional, '0' ); ?>><?php esc_html_e( 'Charge VAT (default)', 'wc-apg-nifcifnie-field' ); ?></option>
+                        <option value="1" <?php selected( $apg_nif_vies_provisional, '1' ); ?>><?php esc_html_e( 'Apply the exemption and check the number later', 'wc-apg-nifcifnie-field' ); ?></option>
+                    </select>
+                    <p class="description"><?php esc_html_e( 'With the second option, the order is placed without VAT and the number is checked again every hour for up to 7 days. Each check is written in the order notes, and you get an email if the number turns out not to be valid or VIES never answers. You take the risk of having to charge that VAT afterwards.', 'wc-apg-nifcifnie-field' ); ?></p>
                 </td>
             </tr>
             <tr valign="top" id="eori">

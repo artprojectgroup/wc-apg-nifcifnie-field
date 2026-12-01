@@ -61,8 +61,9 @@ class APG_Campo_NIF_en_Direcciones {
 	 * @return array<string,string> Reemplazos con NIF/email/teléfono incluidos.
 	 */
 	public function apg_nif_formato_direccion_de_facturacion( $campos, $argumentos ) {
-		$campos['{nif}']         = ( isset( $argumentos['nif'] ) ) ? $argumentos['nif'] : '';
-		$campos['{nif_upper}']   = ( isset( $argumentos['nif'] ) ) ? strtoupper( $argumentos['nif'] ) : '';
+		$nif                    = ( isset( $argumentos['nif'] ) ) ? apg_nif_limpia_numero( $argumentos['nif'] ) : '';
+		$campos['{nif}']         = $nif;
+		$campos['{nif_upper}']   = strtoupper( $nif );
 		$campos['{email}']       = ( isset( $argumentos['email'] ) ) ? $argumentos['email'] : '';
 		$campos['{email_upper}'] = ( isset( $argumentos['email'] ) ) ? strtoupper( $argumentos['email'] ) : '';
 		$campos['{phone}']       = ( isset( $argumentos['phone'] ) ) ? $argumentos['phone'] : '';
@@ -119,7 +120,7 @@ class APG_Campo_NIF_en_Direcciones {
 		if ( empty( $meta_nif ) ) {
 			$meta_nif = $pedido->get_meta( "_wc_{$tipo}/apg/nif", true );
 		}
-		$campos['nif'] = $meta_nif;
+		$campos['nif'] = apg_nif_limpia_numero( $meta_nif );
 
 		// Email y teléfono.
 		$campos['email'] = ( 'billing' === $tipo ) ? $pedido->get_billing_email() : $pedido->get_meta( "_{$tipo}_email", true );

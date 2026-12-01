@@ -94,6 +94,15 @@ class APG_Campo_NIF_en_Pedido {
 	private $peticion_ajax_publica = false;
 
 	/**
+	 * Marca si la última exención calculada en esta petición es provisional: VIES no
+	 * respondió y la tienda ha elegido aplicarla igualmente y revisarla después. Al crear
+	 * el pedido, en la misma petición, se usa para dejarlo pendiente de comprobar.
+	 *
+	 * @var bool
+	 */
+	private $exencion_provisional = false;
+
+	/**
 	 * Comprueba si un prefijo ISO2 puede tratarse como código de país válido.
 	 *
 	 * Acepta los países soportados por el plugin y algunos alias usados por VIES.
@@ -271,10 +280,28 @@ class APG_Campo_NIF_en_Pedido {
 	 * @return bool
 	 */
 	private function apg_nif_checkout_clasico_tiene_envio_activo(): bool {
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Sólo se invoca desde apg_nif_validacion_de_campo(), que verifica el nonce del formulario de compra antes de leer nada de $_POST.
-		$ship_to_different_address = isset( $_POST['ship_to_different_address'] ) ? sanitize_text_field( wp_unslash( $_POST['ship_to_different_address'] ) ) : '';
+		$campos                    = $this->apg_nif_campos_enviados_al_comprar();
+		$ship_to_different_address = isset( $campos['ship_to_different_address'] ) ? $campos['ship_to_different_address'] : '';
 
-		return '' !== $ship_to_different_address && wc_string_to_bool( $ship_to_different_address );
+		// WooCommerce sólo mira que no esté vacío (WC_Checkout::get_posted_data()). Con
+		// wc_string_to_bool() el «on» que mandan algunos checkouts, FunnelKit entre ellos,
+		// se leía como «no» y el NIF de envío se quedaba sin validar.
+		return '' !== $ship_to_different_address && ! in_array( strtolower( $ship_to_different_address ), array( '0', 'no', 'false' ), true );
+	}
+
+	/**
+	 * Indica si el formulario pide el NIF sólo en el envío y no envía el de facturación.
+	 *
+	 * Hay checkouts que piden primero la dirección de envío y copian sus campos a la de
+	 * facturación (FunnelKit con «Facturación igual que envío», el más usado), pero sólo los
+	 * campos que conocen: `billing_nif` ni siquiera llega. Entonces el NIF del cliente es el
+	 * de envío. Si el formulario trae el campo de facturación, aunque vacío, no se toca nada.
+	 *
+	 * @param array<string,mixed> $enviado Datos tal como llegan del formulario.
+	 * @return bool
+	 */
+	private function apg_nif_formulario_sin_nif_de_facturacion( array $enviado ): bool {
+		return ! array_key_exists( 'billing_nif', $enviado ) && isset( $enviado['shipping_nif'] ) && '' !== trim( (string) $enviado['shipping_nif'] );
 	}
 
 	/**
@@ -348,6 +375,34 @@ class APG_Campo_NIF_en_Pedido {
             'SM', // San Marino.
             'UA', // Ucrania.
             'UY', // Uruguay.
+            // Fuera de Europa, con algoritmo portado de python-stdnum.
+            'AU', // Australia.
+            'AZ', // Azerbaiyán.
+            'CA', // Canadá.
+            'CN', // China.
+            'EC', // Ecuador.
+            'EG', // Egipto.
+            'GH', // Ghana.
+            'GT', // Guatemala.
+            'IL', // Israel.
+            'IN', // India.
+            'JP', // Japón.
+            'KE', // Kenia.
+            'KR', // Corea del Sur.
+            'MA', // Marruecos.
+            'NZ', // Nueva Zelanda.
+            'PK', // Pakistán.
+            'PY', // Paraguay.
+            'RU', // Rusia.
+            'SG', // Singapur.
+            'SV', // El Salvador.
+            'TH', // Tailandia.
+            'TN', // Túnez.
+            'TR', // Turquía.
+            'TW', // Taiwán.
+            'VE', // Venezuela.
+            'VN', // Vietnam.
+            'ZA', // Sudáfrica.
         );
 
         add_filter( 'woocommerce_default_address_fields', array( $this, 'apg_nif_campos_de_direccion' ) );
@@ -356,6 +411,9 @@ class APG_Campo_NIF_en_Pedido {
 		add_filter( 'woocommerce_shipping_fields', array( $this, 'apg_nif_forzar_oculta_campo_envio' ), 9999 );
 		add_filter( 'woocommerce_checkout_fields', array( $this, 'apg_nif_forzar_oculta_campo_envio_checkout' ), 9999 );
         add_action( 'after_setup_theme', array( $this, 'apg_nif_traducciones' ) );
+        // Y otra vez cuando WPML o Polylang fijan o cambian el idioma de la petición.
+        add_action( 'wpml_language_has_switched', array( $this, 'apg_nif_traducciones' ) );
+        add_action( 'pll_language_defined', array( $this, 'apg_nif_traducciones' ) );
 		add_action( 'wp_enqueue_scripts', array( $this, 'apg_nif_forzar_oculta_campo_envio_ui' ) );
 		add_action( 'wp_enqueue_scripts', array( $this, 'apg_nif_carga_campo_obligatorio' ) );
 
@@ -368,11 +426,24 @@ class APG_Campo_NIF_en_Pedido {
 		// campos personalizados como `_billing_nif`; lo unificamos a `billing_nif`).
 		add_action( 'woocommerce_checkout_update_order_meta', array( $this, 'apg_nif_normaliza_nif_checkout_clasico' ), 20, 2 );
 
+		// El NIF del checkout clásico y de «Mi cuenta» lo guarda WooCommerce tras un
+		// wc_clean(), que deja pasar etiquetas escritas como `< div`: se limpia antes.
+		// Lo ya guardado (pedidos anteriores a este arreglo) lo pinta WooCommerce en la
+		// pantalla del pedido con wp_kses_post(), que rearma etiquetas escritas como `< div`.
+		add_filter( 'woocommerce_admin_billing_fields', array( $this, 'apg_nif_limpia_campos_del_pedido' ), 99 );
+		add_filter( 'woocommerce_admin_shipping_fields', array( $this, 'apg_nif_limpia_campos_del_pedido' ), 99 );
+
+		foreach ( array( 'billing_nif', 'shipping_nif' ) as $apg_nif_campo ) {
+			add_filter( 'woocommerce_process_checkout_field_' . $apg_nif_campo, 'apg_nif_limpia_numero' );
+			add_filter( 'woocommerce_process_myaccount_field_' . $apg_nif_campo, 'apg_nif_limpia_numero' );
+		}
+
 		// Bloques.
         add_action( 'woocommerce_init', array( $this, 'apg_nif_formulario_bloques' ) );
         add_action( 'woocommerce_set_additional_field_value', array( $this, 'apg_nif_retrocompatibilidad_formulario_bloques' ), 10, 4 );
         add_filter( 'woocommerce_get_default_value_for_apg/nif', array( $this, 'apg_nif_retrocompatibilidad_campo_formulario_bloques' ), 10, 3 );
         add_action( 'woocommerce_blocks_loaded', array( $this, 'apg_nif_recarga_checkout' ) );
+        add_action( 'woocommerce_blocks_checkout_enqueue_data', array( $this, 'apg_nif_textos_bloques_traducidos' ) );
 
 		// Validación (solo si está activa en ajustes).
         $valida_en_checkout = (
@@ -384,6 +455,10 @@ class APG_Campo_NIF_en_Pedido {
         if ( $valida_en_checkout ) {
             add_action( 'woocommerce_checkout_process', array( $this, 'apg_nif_validacion_de_campo' ) );
         }
+
+		// Obligatoriedad en el checkout clásico, comprobada sobre lo enviado y no sobre la
+		// definición del campo, que los editores de campos pueden sustituir.
+		add_action( 'woocommerce_after_checkout_validation', array( $this, 'apg_nif_obligatoriedad_clasico' ), 10, 2 );
 
 		// Validación en el Bloque de Finalizar compra. Se registra siempre, porque además del
 		// formato también resuelve la obligatoriedad por grupo y por importe, que la API nativa
@@ -425,6 +500,11 @@ class APG_Campo_NIF_en_Pedido {
 			// se dispara antes de CartController::calculate_totals(), con el cliente ya
 			// actualizado a partir de la petición.
 			add_action( 'woocommerce_store_api_checkout_update_customer_from_request', array( $this, 'apg_nif_revalida_exencion_bloques' ), 10, 2 );
+
+			// Exención provisional (VIES no respondió): el pedido recién creado queda pendiente
+			// de comprobar. Los dos hooks llegan después de la revalidación de arriba.
+			add_action( 'woocommerce_checkout_order_created', array( $this, 'apg_nif_marca_exencion_provisional' ) );
+			add_action( 'woocommerce_store_api_checkout_order_processed', array( $this, 'apg_nif_marca_exencion_provisional' ) );
         }
 		
 		// EORI.
@@ -444,6 +524,22 @@ class APG_Campo_NIF_en_Pedido {
 	 */
     public function apg_nif_traducciones() {
         global $apg_nif_settings;
+
+        // Se vuelve a leer la opción: la copia global se carga con el plugin, antes de que
+        // WPML o Polylang registren el filtro que traduce los textos guardados en ella
+        // (declarados en wpml-config.xml), y con esa copia la etiqueta y los mensajes salían
+        // siempre en el idioma en que se escribieron.
+        // Sólo se refrescan los textos: el resto de la copia global puede haberse ajustado en
+        // memoria (por ejemplo, VIES se apaga si falta SoapClient) y no debe pisarse.
+        $leidos = get_option( 'apg_nif_settings' );
+        if ( is_array( $leidos ) ) {
+            $apg_nif_settings = is_array( $apg_nif_settings ) ? $apg_nif_settings : array();
+            foreach ( array( 'etiqueta', 'placeholder', 'error', 'etiqueta_vies', 'placeholder_vies', 'error_vies', 'error_vies_max', 'etiqueta_eori', 'placeholder_eori', 'error_eori' ) as $texto ) {
+                if ( isset( $leidos[ $texto ] ) ) {
+                    $apg_nif_settings[ $texto ] = $leidos[ $texto ];
+                }
+            }
+        }
 
         $this->nombre_nif    = isset( $apg_nif_settings['etiqueta'] ) && $apg_nif_settings['etiqueta'] ? sanitize_text_field( $apg_nif_settings['etiqueta'] ) : esc_attr__( 'NIF/CIF/NIE', 'wc-apg-nifcifnie-field' ); // Nombre original del campo.
         $this->placeholder   = isset( $apg_nif_settings['placeholder'] ) && $apg_nif_settings['placeholder'] ? sanitize_text_field( $apg_nif_settings['placeholder'] ) : esc_attr_x( 'NIF/CIF/NIE number', 'placeholder', 'wc-apg-nifcifnie-field' ); // Nombre original del placeholder.
@@ -467,6 +563,60 @@ class APG_Campo_NIF_en_Pedido {
     }
 
 	/**
+	 * Limpia el NIF que WooCommerce va a pintar en la pantalla del pedido.
+	 *
+	 * Cubre el campo del plugin (`nif`) y el campo adicional del Bloque de Finalizar
+	 * compra (`apg/nif`, guardado por WooCommerce como `_wc_{grupo}/apg/nif`), también en
+	 * pedidos guardados antes de que el número se limpiara al guardarse.
+	 *
+	 * Hooks: `woocommerce_admin_billing_fields`, `woocommerce_admin_shipping_fields`.
+	 *
+	 * @param array<string,array<string,mixed>> $campos Campos de la dirección.
+	 * @return array<string,array<string,mixed>>
+	 */
+	public function apg_nif_limpia_campos_del_pedido( $campos ) {
+		if ( ! is_array( $campos ) ) {
+			return $campos;
+		}
+
+		foreach ( $campos as $clave => $campo ) {
+			if ( ( 'nif' === $clave || false !== strpos( (string) $clave, 'apg/nif' ) ) && is_array( $campo ) && isset( $campo['value'] ) ) {
+				$campos[ $clave ]['value'] = apg_nif_limpia_numero( $campo['value'] );
+			}
+		}
+
+		return $campos;
+	}
+
+	/**
+	 * Pasa al Bloque de Finalizar compra la etiqueta en el idioma de la petición.
+	 *
+	 * WooCommerce guarda la etiqueta del campo al registrarlo en `woocommerce_init`, y
+	 * WPML o Polylang pueden fijar el idioma después (Polylang, con el idioma tomado del
+	 * contenido, no lo sabe hasta `wp`). Cuando se pintan los datos del bloque el idioma ya
+	 * está decidido, así que se corrigen ahí los textos en `wcSettings`, antes de que los
+	 * lean los scripts del bloque.
+	 *
+	 * Hook: `woocommerce_blocks_checkout_enqueue_data`.
+	 *
+	 * @return void
+	 */
+	public function apg_nif_textos_bloques_traducidos() {
+		$textos = array(
+			'label'         => $this->nombre_nif,
+			/* translators: %s is the field label (e.g., NIF/CIF/NIE) */
+			'optionalLabel' => sprintf( esc_attr__( '%s (optional)', 'wc-apg-nifcifnie-field' ), $this->nombre_nif ),
+			'title'         => $this->placeholder,
+		);
+
+		wp_add_inline_script(
+			'wc-settings',
+			'(function(t){var c=window.wcSettings&&window.wcSettings.defaultFields&&window.wcSettings.defaultFields["apg/nif"];if(!c){return;}c.label=t.label;c.optionalLabel=t.optionalLabel;if(c.attributes){c.attributes.title=t.title;}})(' . wp_json_encode( $textos, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . ');',
+			'after'
+		);
+	}
+
+	/**
 	 * Ajusta los campos de dirección por defecto (clásico y excepciones de Bloques).
 	 *
 	 * - Inserta `nif` con su etiqueta/placeholder/prioridad.
@@ -487,9 +637,9 @@ class APG_Campo_NIF_en_Pedido {
 		// y validarlo por su cuenta antes de que intervenga el plugin.
         if ( class_exists( 'WC_Blocks_Utils' ) && WC_Blocks_Utils::has_block_in_page( wc_get_page_id( 'checkout' ), 'woocommerce/checkout' ) ) {
 			// Compatibilidad con Checkout Field Editor for WooCommerce.
-			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only access to 'page' query arg for UI/display logic; sanitized and not used to change state or process data.
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Sólo identifica la pantalla del diseñador de campos para decidir qué campos se devuelven; no cambia nada.
 			$page = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : '';
-			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only access to 'tab' query arg for UI/display logic; sanitized and not used to change state or process data.
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Ídem.
 			$tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : '';
 			$es_checkout_bloques = function_exists( 'is_checkout' ) && is_checkout() && ! is_wc_endpoint_url( 'order-received' );
 			$es_store_api_bloques = defined( 'REST_REQUEST' ) && REST_REQUEST;
@@ -644,13 +794,13 @@ class APG_Campo_NIF_en_Pedido {
                         if ( '' === (string) $valor ) {
                             $valor = $order->get_meta( ltrim( $meta_key, '_' ) ); // Retrocompatibilidad con pedidos antiguos.
                         }
-                        return $valor;
+                        return apg_nif_limpia_numero( $valor );
                     },
                     'setter' => function ( $order, $value, $group ) {
                         $meta_key = ( 'billing' === $group ) ? '_billing_nif' : '_shipping_nif';
                         $order->delete_meta_data( ltrim( $meta_key, '_' ) ); // Limpia la clave heredada sin guion bajo.
                         $order->delete_meta_data( $meta_key );
-                        $order->add_meta_data( $meta_key, sanitize_text_field( $value ) );
+                        $order->add_meta_data( $meta_key, apg_nif_limpia_numero( sanitize_text_field( (string) $value ) ) );
                     },
                     'schema' => array(
                         'description' => $this->nombre_nif,
@@ -664,7 +814,7 @@ class APG_Campo_NIF_en_Pedido {
 		// Sanitiza el valor del campo adicional.
         add_action( 'woocommerce_sanitize_additional_field', function ( $field_value, $field_key ) {
             if ( 'apg/nif' === $field_key ) {
-                $field_value    = strtoupper( preg_replace( '/[^A-Z0-9]/', '', (string) $field_value ) );
+                $field_value    = strtoupper( preg_replace( '/[^A-Z0-9]/', '', strtoupper( apg_nif_cifras_latinas( (string) $field_value ) ) ) );
             }
 
             return $field_value;
@@ -742,7 +892,7 @@ class APG_Campo_NIF_en_Pedido {
 		// haber escrito ya el mismo dato en la misma solicitud) y la copia heredada sin guion bajo.
 		$wc_object->delete_meta_data( ltrim( $clave, '_' ) );
 		$wc_object->delete_meta_data( $clave );
-		$wc_object->add_meta_data( $clave, $value );
+		$wc_object->add_meta_data( $clave, apg_nif_limpia_numero( $value ) );
 	}
 	
 	/**
@@ -762,7 +912,9 @@ class APG_Campo_NIF_en_Pedido {
 			$valor = $wc_object->get_meta( ltrim( $clave, '_' ) ); // Retrocompatibilidad con pedidos antiguos.
 		}
 
-		return $valor;
+		// Limpio al leer: WooCommerce guarda este valor como metadato del pedido cuando el
+		// Store API no envía el campo, y lo pinta después en la pantalla del pedido.
+		return apg_nif_limpia_numero( $valor );
 	}
 
 	/**
@@ -808,6 +960,14 @@ class APG_Campo_NIF_en_Pedido {
 				}
 				$cambios = true;
 			}
+		}
+
+		// Formularios que sólo piden el NIF en el envío: se guarda también como el de
+		// facturación, que es el que leen las facturas, los correos y los ERP.
+		$enviado = $this->apg_nif_campos_enviados_al_comprar();
+		if ( '' === (string) $order->get_meta( '_billing_nif', true ) && $this->apg_nif_formulario_sin_nif_de_facturacion( $enviado ) ) {
+			$order->update_meta_data( '_billing_nif', apg_nif_limpia_numero( $enviado['shipping_nif'] ) );
+			$cambios = true;
 		}
 
 		if ( $cambios ) {
@@ -1009,12 +1169,13 @@ class APG_Campo_NIF_en_Pedido {
 	 * @return void
 	 */
 	public function apg_nif_revalida_exencion_clasico() {
-		if ( ! $this->apg_nif_peticion_de_compra_verificada() ) {
+		// Sólo los campos del NIF y de los países, con el nonce verificado en el propio método.
+		$campos = $this->apg_nif_campos_enviados_al_comprar();
+		if ( empty( $campos ) ) {
 			return;
 		}
 
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verificado en apg_nif_peticion_de_compra_verificada(), invocada en la línea anterior.
-		$this->apg_nif_quita_iva( wp_unslash( $_POST ) );
+		$this->apg_nif_quita_iva( $campos );
 	}
 
 	/**
@@ -1082,6 +1243,7 @@ class APG_Campo_NIF_en_Pedido {
 
 		if ( '' === $nif ) {
 			$this->apg_nif_aplica_exencion( false );
+			$this->exencion_provisional = false;
 
 			return;
 		}
@@ -1093,6 +1255,24 @@ class APG_Campo_NIF_en_Pedido {
 		);
 
 		$this->apg_nif_aplica_exencion( (bool) $resultado['es_exento'] );
+		$this->exencion_provisional = $resultado['es_exento'] && $resultado['provisional'];
+	}
+
+	/**
+	 * Deja pendiente de comprobar un pedido creado con exención provisional.
+	 *
+	 * Hooks: `woocommerce_checkout_order_created` (clásico) y
+	 * `woocommerce_store_api_checkout_order_processed` (bloques).
+	 *
+	 * @param WC_Order $pedido Pedido recién creado.
+	 * @return void
+	 */
+	public function apg_nif_marca_exencion_provisional( $pedido ) {
+		if ( ! $this->exencion_provisional || ! $pedido instanceof WC_Order || 'yes' !== $pedido->get_meta( 'is_vat_exempt', true ) ) {
+			return;
+		}
+
+		APG_NIF_VIES_Pendientes::marca( $pedido );
 	}
 
 	/**
@@ -1117,6 +1297,44 @@ class APG_Campo_NIF_en_Pedido {
 		// disparar el hook, así que sigue siendo un proceso de compra real y no una
 		// petición arbitraria: la validación del NIF no debe perderse en esos casos.
 		return defined( 'WOOCOMMERCE_CHECKOUT' ) && WOOCOMMERCE_CHECKOUT;
+	}
+
+	/**
+	 * Campos del NIF que ha enviado el formulario de compra, saneados y sólo si la petición
+	 * es un envío de pedido verificado.
+	 *
+	 * Sólo devuelve las claves que el plugin necesita (las que existen en la petición: que
+	 * falte `billing_nif` es información), nunca el `$_POST` entero. El nonce se verifica
+	 * aquí mismo aunque WooCommerce ya lo haya hecho antes de disparar sus hooks.
+	 *
+	 * @return array<string,string>
+	 */
+	private function apg_nif_campos_enviados_al_comprar(): array {
+		$nonce = '';
+		if ( isset( $_POST['woocommerce-process-checkout-nonce'] ) ) {
+			$nonce = sanitize_text_field( wp_unslash( $_POST['woocommerce-process-checkout-nonce'] ) );
+		} elseif ( isset( $_POST['_wpnonce'] ) ) {
+			$nonce = sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) );
+		}
+
+		// Algunas pasarelas procesan el pedido sin reenviar el nonce; WooCommerce define
+		// WOOCOMMERCE_CHECKOUT antes de disparar sus hooks, así que sigue siendo una compra
+		// real (el mismo criterio que apg_nif_peticion_de_compra_verificada()).
+		if ( ! wp_verify_nonce( $nonce, 'woocommerce-process_checkout' ) && ! ( defined( 'WOOCOMMERCE_CHECKOUT' ) && WOOCOMMERCE_CHECKOUT ) ) {
+			return array();
+		}
+
+		$campos = array();
+		foreach ( array( 'billing_nif', 'shipping_nif', 'billing_country', 'shipping_country', 'ship_to_different_address' ) as $clave ) {
+			if ( isset( $_POST[ $clave ] ) ) {
+				$campos[ $clave ] = sanitize_text_field( wp_unslash( $_POST[ $clave ] ) );
+				if ( in_array( $clave, array( 'billing_nif', 'shipping_nif' ), true ) ) {
+					$campos[ $clave ] = apg_nif_limpia_numero( $campos[ $clave ] );
+				}
+			}
+		}
+
+		return $campos;
 	}
 
 	/**
@@ -1171,6 +1389,32 @@ class APG_Campo_NIF_en_Pedido {
 	}
 
 	/**
+	 * Confirma en el registro oficial del país un número con formato válido.
+	 *
+	 * Sólo con «¿Comprobar en registros oficiales?» activado y para países con registro
+	 * consultable (APG_NIF_Registros). Devuelve false únicamente cuando el registro dice
+	 * que el número no existe: si no contesta, o se ha superado el límite de consultas
+	 * de la IP, manda el formato y el número se acepta.
+	 *
+	 * @param string $nif  Número normalizado.
+	 * @param string $pais ISO2 del país del número.
+	 * @return bool
+	 */
+	private function apg_nif_confirma_en_registro( string $nif, string $pais ): bool {
+		global $apg_nif_settings;
+
+		if ( empty( $apg_nif_settings['validacion_registro'] ) || '1' !== $apg_nif_settings['validacion_registro'] || ! APG_NIF_Registros::soporta( $pais ) ) {
+			return true;
+		}
+
+		if ( $this->apg_nif_supera_limite_de_consultas() ) {
+			return true;
+		}
+
+		return false !== APG_NIF_Registros::consulta( $pais, $nif );
+	}
+
+	/**
 	 * Valida un VAT/NIF internacional por país (regex o validadores específicos).
 	 *
 	 * @param string $vat_number  Número VAT/NIF (puede incluir prefijo de país).
@@ -1183,7 +1427,7 @@ class APG_Campo_NIF_en_Pedido {
         require_once plugin_dir_path( __FILE__ ) . 'validador.php';
 
 		// Limpieza y normalización.
-        $vat_number     = preg_replace( '/[^A-Z0-9+*]/', '', strtoupper( $vat_number ) );
+        $vat_number     = preg_replace( '/[^A-Z0-9+*]/', '', strtoupper( apg_nif_cifras_latinas( (string) $vat_number ) ) );
         $vat_country    = strtoupper( $vat_country );
         $pais           = strtoupper( $pais );
 
@@ -1208,6 +1452,29 @@ class APG_Campo_NIF_en_Pedido {
             $vat_number = substr( $vat_number, 2 );
         }
 
+		if ( $this->apg_nif_valida_por_pais( $valida_pais, $vat_number ) ) {
+			return true;
+		}
+
+		// Unas letras iniciales que coinciden con un código de país no siempre son un prefijo:
+		// un PAN indio puede empezar por «AT» y la Ghana Card empieza por «GHA». Si con ese
+		// supuesto prefijo no es válido, se prueba el número entero con el país del cliente.
+		if ( '' !== $prefijo_detectado && preg_match( '/^[A-Z]{2}$/', $vat_country ) ) {
+			return $this->apg_nif_valida_por_pais( $vat_country, $prefijo_detectado . $vat_number );
+		}
+
+		return false;
+    }
+
+	/**
+	 * Valida un número con las reglas de un país concreto (algoritmo propio o expresión
+	 * regular genérica).
+	 *
+	 * @param string $valida_pais ISO2 del país cuyas reglas se aplican.
+	 * @param string $vat_number  Número normalizado, sin el prefijo de ese país.
+	 * @return bool
+	 */
+	private function apg_nif_valida_por_pais( string $valida_pais, string $vat_number ): bool {
 		// Validaciones específicas o regex genérica.
         switch ( $valida_pais ) {
             case 'AD': // Andorra.
@@ -1308,10 +1575,64 @@ class APG_Campo_NIF_en_Pedido {
                 return apg_nif_valida_ua( $vat_number );
             case 'UY': // Uruguay (RUT).
                 return apg_nif_valida_uy( $vat_number );
+            case 'AU': // Australia.
+                return apg_nif_valida_au( $vat_number );
+            case 'AZ': // Azerbaiyán.
+                return apg_nif_valida_az( $vat_number );
+            case 'CA': // Canadá.
+                return apg_nif_valida_ca( $vat_number );
+            case 'CN': // China.
+                return apg_nif_valida_cn( $vat_number );
+            case 'EC': // Ecuador.
+                return apg_nif_valida_ec( $vat_number );
+            case 'EG': // Egipto.
+                return apg_nif_valida_eg( $vat_number );
+            case 'GH': // Ghana.
+                return apg_nif_valida_gh( $vat_number );
+            case 'GT': // Guatemala.
+                return apg_nif_valida_gt( $vat_number );
+            case 'IL': // Israel.
+                return apg_nif_valida_il( $vat_number );
+            case 'IN': // India.
+                return apg_nif_valida_in( $vat_number );
+            case 'JP': // Japón.
+                return apg_nif_valida_jp( $vat_number );
+            case 'KE': // Kenia.
+                return apg_nif_valida_ke( $vat_number );
+            case 'KR': // Corea del Sur.
+                return apg_nif_valida_kr( $vat_number );
+            case 'MA': // Marruecos.
+                return apg_nif_valida_ma( $vat_number );
+            case 'NZ': // Nueva Zelanda.
+                return apg_nif_valida_nz( $vat_number );
+            case 'PK': // Pakistán.
+                return apg_nif_valida_pk( $vat_number );
+            case 'PY': // Paraguay.
+                return apg_nif_valida_py( $vat_number );
+            case 'RU': // Rusia.
+                return apg_nif_valida_ru( $vat_number );
+            case 'SG': // Singapur.
+                return apg_nif_valida_sg( $vat_number );
+            case 'SV': // El Salvador.
+                return apg_nif_valida_sv( $vat_number );
+            case 'TH': // Tailandia.
+                return apg_nif_valida_th( $vat_number );
+            case 'TN': // Túnez.
+                return apg_nif_valida_tn( $vat_number );
+            case 'TR': // Turquía.
+                return apg_nif_valida_tr( $vat_number );
+            case 'TW': // Taiwán.
+                return apg_nif_valida_tw( $vat_number );
+            case 'VE': // Venezuela.
+                return apg_nif_valida_ve( $vat_number );
+            case 'VN': // Vietnam.
+                return apg_nif_valida_vn( $vat_number );
+            case 'ZA': // Sudáfrica.
+                return apg_nif_valida_za( $vat_number );
             default:
                 return apg_nif_valida_regex( $valida_pais, $vat_number );
         }
-    }
+	}
 
 	/**
 	 * Valida campos de NIF/VAT/EORI en checkout clásico y muestra avisos.
@@ -1333,15 +1654,19 @@ class APG_Campo_NIF_en_Pedido {
 			return;
 		}
 
-        // Procesa los campos.
-        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce `woocommerce-process_checkout` verificado en apg_nif_peticion_de_compra_verificada(), invocada justo encima.
-        $billing_nif        = isset( $_POST['billing_nif'] ) ? sanitize_text_field( wp_unslash( $_POST['billing_nif'] ) ) : '';
-        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Ídem.
-        $billing_country    = isset( $_POST['billing_country'] ) ? sanitize_text_field( wp_unslash( $_POST['billing_country'] ) ) : '';
-        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Ídem.
-        $shipping_nif       = isset( $_POST['shipping_nif'] ) ? sanitize_text_field( wp_unslash( $_POST['shipping_nif'] ) ) : '';
-        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Ídem.
-        $shipping_country   = isset( $_POST['shipping_country'] ) ? sanitize_text_field( wp_unslash( $_POST['shipping_country'] ) ) : '';
+        // Procesa los campos (ya saneados y con el nonce verificado en el propio método).
+        $campos             = $this->apg_nif_campos_enviados_al_comprar();
+        $billing_nif        = isset( $campos['billing_nif'] ) ? $campos['billing_nif'] : '';
+        $billing_country    = isset( $campos['billing_country'] ) ? $campos['billing_country'] : '';
+        $shipping_nif       = isset( $campos['shipping_nif'] ) ? $campos['shipping_nif'] : '';
+        $shipping_country   = isset( $campos['shipping_country'] ) ? $campos['shipping_country'] : '';
+
+		// Formularios que sólo piden el NIF en el envío: ése es el del cliente.
+		$solo_envio = $this->apg_nif_formulario_sin_nif_de_facturacion( $campos );
+		if ( $solo_envio ) {
+			$billing_nif     = $shipping_nif;
+			$billing_country = '' !== $billing_country ? $billing_country : $shipping_country;
+		}
 
 		// Facturación. Si el campo está vacío no se valida el formato: de la obligatoriedad
 		// ya se encarga WooCommerce con su propio mensaje de "campo obligatorio", y así no se
@@ -1370,7 +1695,8 @@ class APG_Campo_NIF_en_Pedido {
 
 		// Envío. En checkout clásico sólo debe validarse el NIF de envío si el campo se muestra
 		// y el cliente ha marcado "Enviar a una dirección diferente".
-		if ( ! $this->apg_nif_mostrar_campo_envio() || ! $this->apg_nif_checkout_clasico_tiene_envio_activo() ) {
+		// Si el NIF de envío ya se ha validado como el del cliente, no se repite el aviso.
+		if ( $solo_envio || ! $this->apg_nif_mostrar_campo_envio() || ! $this->apg_nif_checkout_clasico_tiene_envio_activo() ) {
 			return;
 		}
 
@@ -1389,6 +1715,69 @@ class APG_Campo_NIF_en_Pedido {
             }
         }
     }
+
+	/**
+	 * Exige el NIF en el checkout clásico cuando el plugin lo hace obligatorio.
+	 *
+	 * Normalmente lo hace WooCommerce, porque el campo se registra como obligatorio. Pero los
+	 * editores de campos (Checkout Field Editor y similares) guardan su propia copia de los
+	 * campos y la aplican encima, con el «obligatorio» que tuviera el campo el día que se
+	 * guardó: desde entonces ni el ajuste «¿Requerir campo de facturación?» ni el importe
+	 * mínimo tenían efecto y el pedido entraba sin NIF. Se usa el mismo código de error que
+	 * WooCommerce (`{campo}_required`), así que, si WooCommerce ya lo ha añadido, no se repite.
+	 *
+	 * Hook: `woocommerce_after_checkout_validation`.
+	 *
+	 * @param array<string,mixed> $datos   Datos enviados, ya procesados por WooCommerce.
+	 * @param \WP_Error           $errores Errores de la validación.
+	 * @return void
+	 */
+	public function apg_nif_obligatoriedad_clasico( $datos, $errores ) {
+		if ( ! $errores instanceof WP_Error || ! is_array( $datos ) ) {
+			return;
+		}
+
+		$grupos = array( 'billing' );
+		if ( ! empty( $datos['ship_to_different_address'] ) && $this->apg_nif_mostrar_campo_envio() ) {
+			$grupos[] = 'shipping';
+		}
+
+		foreach ( $grupos as $grupo ) {
+			$clave = $grupo . '_nif';
+
+			if ( isset( $datos[ $clave ] ) && '' !== trim( (string) $datos[ $clave ] ) ) {
+				continue;
+			}
+
+			// Formularios que sólo piden el NIF en el envío: el campo de facturación no existe
+			// para el cliente, así que la obligatoriedad se exige (y se avisa) en el de envío.
+			$enviado = $this->apg_nif_campos_enviados_al_comprar();
+			if ( 'billing' === $grupo && ! array_key_exists( 'billing_nif', $enviado ) && array_key_exists( 'shipping_nif', $enviado ) ) {
+				if ( '' !== trim( (string) $enviado['shipping_nif'] ) ) {
+					continue;
+				}
+				$clave = 'shipping_nif';
+				$grupo = 'shipping';
+				if ( ! $this->apg_nif_es_campo_requerido( 'billing' ) || $errores->get_error_message( $clave . '_required' ) ) {
+					continue;
+				}
+			} elseif ( ! $this->apg_nif_es_campo_requerido( $grupo ) || $errores->get_error_message( $clave . '_required' ) ) {
+				continue;
+			}
+
+			$campos   = WC()->checkout()->get_checkout_fields( $grupo );
+			$etiqueta = ! empty( $campos[ $clave ]['label'] ) ? wp_strip_all_tags( $campos[ $clave ]['label'] ) : 'NIF/CIF/NIE';
+			/* translators: %s: field label, as WooCommerce builds it */
+			$etiqueta = 'shipping' === $grupo ? sprintf( _x( 'Shipping %s', 'checkout-validation', 'woocommerce' ), $etiqueta ) : sprintf( _x( 'Billing %s', 'checkout-validation', 'woocommerce' ), $etiqueta ); // phpcs:ignore WordPress.WP.I18n.TextDomainMismatch -- Mismo texto que WooCommerce para que el aviso sea idéntico al suyo.
+
+			$errores->add(
+				$clave . '_required',
+				/* translators: %s: field label */
+				apply_filters( 'woocommerce_checkout_required_field_notice', sprintf( __( '%s is a required field.', 'woocommerce' ), '<strong>' . esc_html( $etiqueta ) . '</strong>' ), $etiqueta, $clave ), // phpcs:ignore WordPress.WP.I18n.TextDomainMismatch -- Ídem.
+				array( 'id' => $clave )
+			);
+		}
+	}
 
 	/**
 	 * Valida NIF/VAT/EORI en Checkout Blocks y añade errores a WP_Error.
@@ -1528,6 +1917,18 @@ class APG_Campo_NIF_en_Pedido {
             if ( ! wp_script_is( $script_handle, 'enqueued' ) ) {
                 wp_enqueue_script( $script_handle, plugin_dir_url( DIRECCION_apg_nif ) . 'assets/js/' . $script_file, $script_dependencies, VERSION_apg_nif, true );
             }
+
+			// Polylang sólo sabe el idioma de una petición a la API REST si lleva `lang`, y las
+			// del Bloque de Finalizar compra (Store API) no lo llevan: sin él, los errores que
+			// devuelve el servidor al pagar salían en el idioma por defecto. Se añade a esas
+			// peticiones el idioma de la página, salvo que otro plugin ya lo haya puesto.
+			if ( $is_blocks_checkout && function_exists( 'pll_current_language' ) && pll_current_language() ) {
+				wp_add_inline_script(
+					$script_handle,
+					'(function(l){if(!window.wp||!wp.apiFetch){return;}wp.apiFetch.use(function(o,n){var k=o.path?"path":(o.url?"url":"");if(k&&o[k].indexOf("/wc/store/")>-1&&!/[?&]lang=/.test(o[k])){o=Object.assign({},o);o[k]+=(o[k].indexOf("?")<0?"?":"&")+"lang="+encodeURIComponent(l);}return n(o);});})(' . wp_json_encode( (string) pll_current_language(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . ');',
+					'before'
+				);
+			}
             
             // Evalúa la prioridad antes de pasarla al JavaScript.
             $tipo_validacion = 'vat';
@@ -1544,6 +1945,7 @@ class APG_Campo_NIF_en_Pedido {
                 'vies_error'    => $this->mensaje_vies,
                 'max_error'     => $this->mensaje_max,
                 'vies_info'     => __( 'We could not validate the VAT number in VIES at this time. The order can continue with VAT applied.', 'wc-apg-nifcifnie-field' ),
+                'vies_info_provisional' => __( 'We could not validate the VAT number in VIES at this time. The VAT exemption is applied and the number will be checked later.', 'wc-apg-nifcifnie-field' ),
                 'vat_error'     => $this->mensaje_error,
                 'eori_error'    => $this->mensaje_eori,
                 'validacion'    => $tipo_validacion,
@@ -1570,7 +1972,7 @@ class APG_Campo_NIF_en_Pedido {
 	 * @param string $nif          Número introducido por el cliente.
 	 * @param string $pais_cliente ISO2 del país de facturación.
 	 * @param string $pais_envio   ISO2 del país de envío (opcional).
-	 * @return array{es_exento:bool,valido_vies:bool|int,valido_eori:bool,usar_eori:bool,vat_valido:bool}
+	 * @return array{provisional:bool,es_exento:bool,valido_vies:bool|int,valido_eori:bool,usar_eori:bool,vat_valido:bool}
 	 */
     public function apg_nif_valida_exencion( string $nif, string $pais_cliente, string $pais_envio = '' ): array {
         global $apg_nif_settings;
@@ -1586,6 +1988,7 @@ class APG_Campo_NIF_en_Pedido {
             );
         }
 
+        $nif            = apg_nif_cifras_latinas( $nif );
         $pais_base      = WC()->countries->get_base_country();
         $prefijo_nif    = strtoupper( substr( $nif, 0, 2 ) );
         $pais_cliente   = strtoupper( $pais_cliente );
@@ -1605,23 +2008,53 @@ class APG_Campo_NIF_en_Pedido {
 		// Si coincide país del cliente y prefijo, se valida EORI.
         $usar_eori      = $eori_activo && in_array( $pais_cliente, $eori_paises, true ) && in_array( $prefijo_nif, $eori_paises, true );
 
+        // País de destino de la operación. Con el ajuste de siempre es el de facturación; con
+        // «el que use WooCommerce» puede ser el de envío o el de la tienda (recogida local).
+        // El NIF sigue llevando el prefijo de facturación: es el número del cliente, no del
+        // lugar de entrega.
+        $pais_destino   = apg_nif_pais_destino_exencion(
+            (string) ( $apg_nif_settings['exencion_pais'] ?? 'facturacion' ),
+            (string) get_option( 'woocommerce_tax_based_on', 'shipping' ),
+            $pais_cliente,
+            $pais_envio,
+            $pais_base,
+            $this->apg_nif_recogida_local_elegida()
+        );
+
         $valido_eori    = false;
         $valido_vies    = false;
         $vat_valido     = ( in_array( $pais_cliente, $this->listado_paises, true ) ) ? $this->apg_nif_validacion_internacional( $nif_normalizado, $pais_cliente, $prefijo_nif ) : true;
+        if ( $vat_valido ) {
+            $vat_valido = $this->apg_nif_confirma_en_registro( $nif_normalizado, $prefijo_nif );
+        }
         if ( $usar_eori ) {
             $valido_eori    = $this->apg_nif_comprobacion_eori( $nif_normalizado, $pais_cliente );
-        } elseif ( $vies_activo && $pais_cliente !== $pais_base && $prefijo_nif !== $pais_base ) {
+        } elseif ( $vies_activo && $pais_destino !== $pais_base && $prefijo_nif !== $pais_base ) {
             $valido_vies    = $this->apg_nif_comprobacion_vies( $nif_normalizado, $pais_cliente );
         }
 
-        $es_exento  = ( true === $valido_vies && $pais_cliente !== $pais_base && $prefijo_nif !== $pais_base );
+        $es_exento  = ( true === $valido_vies && $pais_destino !== $pais_base && $prefijo_nif !== $pais_base );
         
 		// Si el envío es a país base, no hay exención.
         if ( strtoupper( $pais_envio ) === strtoupper( $pais_base ) ) {
             $es_exento  = false;
         }
-        
+
+        // VIES no ha respondido (`44`): con el ajuste de siempre se cobra el IVA; si la tienda
+        // ha elegido revisarla después, la exención se aplica igual que si VIES la hubiese
+        // confirmado, siempre que el número tenga un formato válido y se cumpla todo lo demás.
+        $provisional = 44 === $valido_vies
+            && $vat_valido
+            && APG_NIF_VIES_Pendientes::activo()
+            && $pais_destino !== $pais_base
+            && $prefijo_nif !== $pais_base
+            && strtoupper( $pais_envio ) !== strtoupper( $pais_base );
+        if ( $provisional ) {
+            $es_exento = true;
+        }
+
         return array(
+            'provisional'   => $provisional,
             'es_exento'     => $es_exento,
             'valido_vies'   => $valido_vies,
             'valido_eori'   => $valido_eori,
@@ -1629,6 +2062,29 @@ class APG_Campo_NIF_en_Pedido {
             'vat_valido'    => $vat_valido,
         );
     }
+
+	/**
+	 * Indica si el cliente ha elegido una recogida local que WooCommerce grava con el
+	 * impuesto de la tienda.
+	 *
+	 * Reproduce la comprobación de WC_Customer::get_taxable_address(), con sus mismos filtros,
+	 * para que la exención y los impuestos de WooCommerce decidan con el mismo criterio.
+	 *
+	 * @return bool
+	 */
+	private function apg_nif_recogida_local_elegida(): bool {
+		if ( ! function_exists( 'wc_get_chosen_shipping_method_ids' ) || ! function_exists( 'WC' ) || is_null( WC()->session ) ) {
+			return false;
+		}
+
+		if ( true !== apply_filters( 'woocommerce_apply_base_tax_for_local_pickup', true ) ) {
+			return false;
+		}
+
+		$recogidas = apply_filters( 'woocommerce_local_pickup_methods', array( 'legacy_local_pickup', 'local_pickup', 'pickup_location' ) );
+
+		return count( array_intersect( wc_get_chosen_shipping_method_ids(), (array) $recogidas ) ) > 0;
+	}
 
 	/**
 	 * Aplica/retira la exención de IVA en checkout clásico según validación VIES.
@@ -1640,8 +2096,17 @@ class APG_Campo_NIF_en_Pedido {
 	 */
     public function apg_nif_quita_iva( $post_data = '' ) {
         if ( $post_data === true || empty( $post_data ) ) {
-            // phpcs:ignore WordPress.Security.NonceVerification.Missing -- WC_AJAX::update_order_review() verifica el nonce `update-order-review` antes de disparar `woocommerce_checkout_update_order_review`; los valores se sanean individualmente más abajo.
-            $data   = wp_unslash( $_POST );
+            // Sin la cadena `post_data`, se leen los campos sueltos de la petición de
+            // WooCommerce, verificando aquí su nonce `update-order-review` y sólo las claves
+            // que hacen falta.
+            $data   = array();
+            if ( check_ajax_referer( 'update-order-review', 'security', false ) ) {
+                foreach ( array( 'billing_nif', 'shipping_nif', 'billing_country', 'shipping_country', 'ship_to_different_address' ) as $clave ) {
+                    if ( isset( $_POST[ $clave ] ) ) {
+                        $data[ $clave ] = sanitize_text_field( wp_unslash( $_POST[ $clave ] ) );
+                    }
+                }
+            }
         } elseif ( is_string( $post_data ) && strpos( $post_data, '&' ) !== false ) {
             parse_str( $post_data, $data );
         } elseif ( is_array( $post_data ) ) {
@@ -1654,10 +2119,25 @@ class APG_Campo_NIF_en_Pedido {
         $nif        = isset( $data['billing_nif'] ) ? sanitize_text_field( $data['billing_nif'] ) : '';
         $pais       = isset( $data['billing_country'] ) ? sanitize_text_field( $data['billing_country'] ) : '';
         $pais_envio = isset( $data['shipping_country'] ) ? sanitize_text_field( $data['shipping_country'] ) : '';
-        
+
+        // Formularios que sólo piden el NIF en el envío: ése es el del cliente.
+        if ( is_array( $data ) && $this->apg_nif_formulario_sin_nif_de_facturacion( $data ) ) {
+            $nif  = sanitize_text_field( $data['shipping_nif'] );
+            $pais = '' !== $pais ? $pais : $pais_envio;
+        }
+
+        // Sin «¿Enviar a una dirección diferente?» marcada, el formulario manda igualmente el
+        // país de envío oculto, que conserva el de la tienda: tomarlo por bueno anulaba la
+        // exención de todo cliente que no marcase la casilla. WooCommerce usa entonces la
+        // dirección de facturación como envío (WC_Checkout::get_posted_data()), y aquí igual.
+        if ( empty( $data['ship_to_different_address'] ) || ( function_exists( 'wc_ship_to_billing_address_only' ) && wc_ship_to_billing_address_only() ) ) {
+            $pais_envio = $pais;
+        }
+
         // No hay datos.
         if ( empty( $nif ) || empty( $pais ) ) {
             $this->apg_nif_aplica_exencion( false );
+            $this->exencion_provisional = false;
             return;
         }
 
@@ -1666,6 +2146,9 @@ class APG_Campo_NIF_en_Pedido {
         $exento     = (bool) $resultado['es_exento'];
 
         $this->apg_nif_aplica_exencion( $exento );
+        // Sólo esta llamada y la de bloques deciden la exención del pedido: otras
+        // validaciones de la misma petición no deben cambiar si es provisional.
+        $this->exencion_provisional = $exento && $resultado['provisional'];
     }
     
 	/**
@@ -1693,11 +2176,8 @@ class APG_Campo_NIF_en_Pedido {
             wp_send_json_error( array( 'mensaje' => __( 'Invalid nonce.', 'wc-apg-nifcifnie-field' ) ), 403 );
         }
 
-        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce `apg_nif_nonce` verificado con check_ajax_referer() al principio de esta misma función.
         $nif        = isset( $_POST['billing_nif'] ) ? sanitize_text_field( wp_unslash( $_POST['billing_nif'] ) ) : '';
-        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Ídem.
         $pais       = isset( $_POST['billing_country'] ) ? sanitize_text_field( wp_unslash( $_POST['billing_country'] ) ) : '';
-        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Ídem.
         $pais_envio = isset( $_POST['shipping_country'] ) ? sanitize_text_field( wp_unslash( $_POST['shipping_country'] ) ) : '';
 
         // Sin datos suficientes no puede haber exención.
@@ -1737,11 +2217,8 @@ class APG_Campo_NIF_en_Pedido {
         check_ajax_referer( 'apg_nif_nonce', 'nonce' );
 
         // Procesa los campos.
-        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce `apg_nif_nonce` verificado con check_ajax_referer() tres líneas más arriba, en esta misma función.
         $nif        = isset( $_POST['billing_nif'] ) ? sanitize_text_field( wp_unslash( $_POST['billing_nif'] ) ) : '';
-        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Ídem.
         $pais       = isset( $_POST['billing_country'] ) ? sanitize_text_field( wp_unslash( $_POST['billing_country'] ) ) : '';
-        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Ídem.
         $pais_envio = isset( $_POST['shipping_country'] ) ? sanitize_text_field( wp_unslash( $_POST['shipping_country'] ) ) : '';
 
         return array( $nif, $pais, $pais_envio );
@@ -1761,6 +2238,11 @@ class APG_Campo_NIF_en_Pedido {
             $prefijo_nif = strtoupper( $pais );
         }
         $valido             = $this->apg_nif_validacion_internacional( $nif, $pais, $prefijo_nif );
+        if ( $valido ) {
+            $this->peticion_ajax_publica = true;
+            $valido                      = $this->apg_nif_confirma_en_registro( $nif, $prefijo_nif );
+            $this->peticion_ajax_publica = false;
+        }
 
         wp_send_json_success( array( 'vat_valido' => $valido ) );
     }
@@ -1915,6 +2397,20 @@ class APG_Campo_NIF_en_Pedido {
             return 44; // No verificable ahora mismo: no concede exención y el JS ya muestra el aviso.
         }
 
+        // Permite responder en lugar de VIES (otro servicio de consulta, o pruebas): `true`
+        // válido, `false` no válido, `44` no verificable ahora; `null` sigue con VIES. Las
+        // respuestas concluyentes se guardan en caché igual que las de VIES.
+        $previa = apply_filters( 'apg_nif_vies_pre_consulta', null, $pais, $nif );
+        if ( null !== $previa ) {
+            if ( is_bool( $previa ) ) {
+                set_transient( $cache_key, $previa ? '1' : '0', $previa ? 30 * DAY_IN_SECONDS : DAY_IN_SECONDS );
+
+                return $previa;
+            }
+
+            return 44;
+        }
+
         // Comprueba el VIES.
         try {
             $soap       = new SoapClient( 'https://ec.europa.eu/taxation_customs/vies/checkVatService.wsdl' );
@@ -1928,7 +2424,7 @@ class APG_Campo_NIF_en_Pedido {
             // válido un número que sí lo es, y recordarlo durante días, deja sin exención a
             // un cliente legítimo hasta que caduque la caché.
             if ( ! isset( $respuesta->valid ) ) {
-                return false;
+                return 44;
             }
 
             $resultado = ( true === $respuesta->valid );
@@ -1939,21 +2435,32 @@ class APG_Campo_NIF_en_Pedido {
 
             return $resultado;
         } catch ( SoapFault $e ) {
-            // Comprueba el VIES por otra vía.
-            $respuesta  = wp_remote_get( "https://ec.europa.eu/taxation_customs/vies/rest-api/ms/$pais/vat/$nif" );
-            if ( is_wp_error( $respuesta ) ) {
-                return false; // Error de conexión.
+            // Comprueba el VIES por otra vía. MS_MAX_CONCURRENT_REQ es que el servicio del
+            // Estado miembro está saturado en ese instante (Francia lo devuelve a menudo):
+            // un segundo después suele contestar, así que se reintenta una sola vez antes de
+            // darlo por no verificable. MS_UNAVAILABLE es una caída y no se reintenta.
+            for ( $intento = 1; $intento <= 2; $intento++ ) {
+                $respuesta  = wp_remote_get( "https://ec.europa.eu/taxation_customs/vies/rest-api/ms/$pais/vat/$nif" );
+                if ( is_wp_error( $respuesta ) ) {
+                    return 44; // Error de conexión: no se sabe si es válido, no es que no lo sea.
+                }
+
+                $data       = json_decode( wp_remote_retrieve_body( $respuesta ) );
+                if ( 1 === $intento && isset( $data->userError ) && 'MS_MAX_CONCURRENT_REQ' === $data->userError ) {
+                    sleep( 1 );
+                    continue;
+                }
+                break;
             }
-            
-            $data       = json_decode( wp_remote_retrieve_body( $respuesta ) );
-            
+
 			// 44: error de concurrencia o servicio no disponible.
             if ( isset( $data->userError ) && in_array( $data->userError, array( 'MS_MAX_CONCURRENT_REQ', 'MS_UNAVAILABLE' ), true ) ) {
                 return 44;
             }
-            // Igual que arriba: sin respuesta concluyente no se guarda nada en caché.
+            // Igual que arriba: sin respuesta concluyente no se guarda nada en caché, y el número
+            // queda como no verificable ahora mismo.
             if ( ! isset( $data->isValid ) ) {
-                return false;
+                return 44;
             }
 
             $resultado = ( true === $data->isValid );
@@ -1996,7 +2503,8 @@ class APG_Campo_NIF_en_Pedido {
     }    
     
 	/**
-	 * Comprueba EORI contra HMRC (GB), vatapp (NO/CH/TH/XI) o SOAP UE, con caché.
+	 * Comprueba el EORI con fuentes oficiales, con caché: el registro del propio país
+	 * (Noruega, Suiza, Tailandia), HMRC (GB) o la Comisión Europea (UE e Irlanda del Norte).
 	 *
 	 * @param string $nif  EORI a validar.
 	 * @param string $pais ISO2 del país.
@@ -2015,8 +2523,14 @@ class APG_Campo_NIF_en_Pedido {
             return true; // Sin consulta no se bloquea la venta; al finalizar la compra se comprueba de verdad.
         }
 
-        // Listado de países para validar en https://vatapp.net (Noruega, Suiza, Tailandia).
-        $paises_vatapp  = array( 'NO', 'CH', 'TH' );
+        // Países sin EORI que identifican a las empresas con el número de su registro oficial.
+        $pais_numero = strtoupper( substr( $nif, 0, 2 ) );
+        if ( APG_NIF_Registros::soporta( $pais_numero ) ) {
+            $resultado = APG_NIF_Registros::consulta( $pais_numero, $nif );
+
+            // Sin respuesta concluyente no se guarda nada en caché (el registro ya guarda la suya).
+            return true === $resultado;
+        }
 
 		// HMRC (GB sin XI).
         if ( $pais === 'GB' && strpos( $nif, 'XI' ) === false ) {
@@ -2035,26 +2549,7 @@ class APG_Campo_NIF_en_Pedido {
             set_transient( $cache_key, $resultado ? '1' : '0', $resultado ? 30 * DAY_IN_SECONDS : DAY_IN_SECONDS );
 
             return $resultado;
-		// vatapp (NO/CH/TH) o GB con XI.
-        } elseif ( in_array( $pais, $paises_vatapp, true ) || ( $pais === 'GB' && strpos( $nif, 'XI' ) !== false ) ) {
-            $nif_clean  = strtoupper( preg_replace( "/[^\w]/i", '', $nif ) );
-            $response   = wp_remote_post( 'https://vatapp.net/api/vat-ccf7f2e0', array(
-                'headers'   => array( 'Content-Type' => 'application/json' ),
-                'body'      => json_encode( array( 'data' => $nif_clean ) ),
-            ) );
-            $partes     = apg_nif_json_split_objects( wp_remote_retrieve_body( $response ) );
-            $eori       = json_decode( isset( $partes[0] ) ? $partes[0] : '' );
-
-            // Sin respuesta concluyente no se guarda nada en caché.
-            if ( ! isset( $eori->data->valid ) ) {
-                return false;
-            }
-
-            $resultado  = ( 1 == $eori->data->valid );
-            set_transient( $cache_key, $resultado ? '1' : '0', $resultado ? 30 * DAY_IN_SECONDS : DAY_IN_SECONDS );
-
-            return $resultado;
-		// SOAP UE.
+		// SOAP UE: EORI de la Unión y de Irlanda del Norte (XI), que HMRC no admite.
         } else {
             try {
                 $soap       = new SoapClient( 'https://ec.europa.eu/taxation_customs/dds2/eos/validation/services/validation?wsdl' );
@@ -2075,7 +2570,9 @@ class APG_Campo_NIF_en_Pedido {
     }
 }
 
-new APG_Campo_NIF_en_Pedido();
+// Se guarda la instancia para que el comprobador de datos fiscales valide con ella sin
+// volver a registrar los ganchos.
+$GLOBALS['apg_nif_pedido'] = new APG_Campo_NIF_en_Pedido();
 
 /**
  * Divide una cadena con varios objetos JSON contiguos en un array de objetos (como strings).
@@ -2084,6 +2581,9 @@ new APG_Campo_NIF_en_Pedido();
  *
  * @param string $json Cadena con uno o varios objetos/arrays JSON contiguos.
  * @return array<int,string> Objetos JSON individuales como cadenas.
+ *
+ * Ya no la usa el plugin (servía para vatapp.net); se conserva porque es una función
+ * global que alguien puede estar llamando.
  *
  * @see http://ryanuber.com/07-31-2012/split-and-decode-json-php.html
  */

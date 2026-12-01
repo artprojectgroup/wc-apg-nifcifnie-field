@@ -9,13 +9,13 @@ Tags: nif, cif, nie, eori, vies
 Requires at least: 5.0
 
 Tested up to: 7.2
-Stable tag: 4.18.1
+Stable tag: 5.0.0
 
 Requires PHP: 7.4
 
 WC requires at least: 5.6
 
-WC tested up to: 11.2.1
+WC tested up to: 11.3.1
 License: GNU General Public License v3 or later
 
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
@@ -38,6 +38,8 @@ Añade a WooCommerce un campo NIF/CIF/NIE en todos los formularios de facturaci�
 - Puedes personalizar la prioridad (posición) del campo.
 - Puedes validar el campo NIF/CIF/NIE.
 - Puedes validar el campo VIES VAT number para excluir los impuestos.
+- Puedes elegir si la exención de IVA sigue al país de facturación o a la dirección con la que WooCommerce calcula los impuestos.
+- Comprobador de datos fiscales: una pestaña de los ajustes del plugin que revisa tus pedidos y dice qué le falta a cada uno para emitir una factura completa (NIF, nombre o razón social, domicilio, desglose de IVA y huecos en la numeración de facturas), sin emitir ni cambiar nada.
 - Puedes validar el campo EORI para impedir la venta si no se introduce un número válido.
 - Puedes seleccionar el/los país/es donde se validará el campo EORI.
 - Puedes personalizar la etiqueta y el marcador de posición del campo NIF/CIF/NIE, VIES VAT number o EORI.
@@ -51,6 +53,10 @@ Añade a WooCommerce un campo NIF/CIF/NIE en todos los formularios de facturaci�
 - Puedes anular la obligatoriedad del campo en facturación o envío con el filtro `apg_nif_skip_required`.
 - Puedes cambiar el importe del pedido que se compara con el mínimo configurado con el filtro `apg_nif_importe_del_pedido`.
 - Puedes limitar cuántas consultas a VIES/EORI puede provocar una misma IP por minuto con el filtro `apg_nif_maximo_consultas_por_minuto` (desactivado de serie).
+- Puedes añadir otros plugins de facturas al comprobador de datos fiscales con el filtro `apg_nif_claves_numero_factura`, y cambiar cuántos pedidos revisa de una vez con `apg_nif_comprobador_maximo`.
+- Puedes comprobar que el número existe en el registro oficial de empresas de Noruega, Suiza, Tailandia, Singapur, Israel, Colombia, Francia, Chequia y Finlandia, y añadir otros registros con el filtro `apg_nif_registros`.
+- Cuando VIES no responde, puedes elegir cobrar el IVA o aplicar la exención y volver a comprobar el número cada hora, con una nota en el pedido y un correo si resulta no válido.
+- Puedes responder en lugar de VIES (otro servicio de consulta, o pruebas) con el filtro `apg_nif_vies_pre_consulta`, cambiar el plazo de revisión con `apg_nif_vies_plazo_revision` y quién recibe el correo de aviso con `apg_nif_vies_destinatario_aviso`.
 - Añade un botón de descarga de clientes en WooCommerce (Clientes) que incluye el campo NIF/CIF/NIE en el CSV.
 - Cada identificador se comprueba con el algoritmo oficial de su país, no sólo su forma.
 - Valida documentos de:
@@ -107,6 +113,33 @@ Añade a WooCommerce un campo NIF/CIF/NIE en todos los formularios de facturaci�
 - Ucrania.
 - Unión Europea.
 - Uruguay.
+- Australia.
+- Azerbaiyán.
+- Canadá.
+- China.
+- Ecuador.
+- Egipto.
+- Ghana.
+- Guatemala.
+- Israel.
+- India.
+- Japón.
+- Kenia.
+- Corea del Sur.
+- Marruecos.
+- Nueva Zelanda.
+- Pakistán.
+- Paraguay.
+- Rusia.
+- Singapur.
+- El Salvador.
+- Tailandia.
+- Túnez.
+- Turquía.
+- Taiwán.
+- Venezuela.
+- Vietnam.
+- Sudáfrica.
 - 100% compatible con [WooCommerce PDF Invoices & Packing Slips](https://es.wordpress.org/plugins/woocommerce-pdf-invoices-packing-slips/).
 - 100% compatible con [WPML](https://wpml.org/?aid=80296&affiliate_key=m66Ss5ps0xoS).
 - 100% compatible con [Checkout Field Editor (Checkout Manager) for WooCommerce](https://wordpress.org/plugins/woo-checkout-field-editor-pro/)
@@ -122,6 +155,8 @@ Añade a WooCommerce un campo NIF/CIF/NIE en todos los formularios de facturaci�
 Puedes obtener más información sobre **WC - APG NIF/CIF/NIE Field** en nuestro [sitio web oficial](https://artprojectgroup.es/plugins-para-woocommerce/wc-apg-campo-nif-cif-nie) y seguir el desarrollo en [GitHub](https://github.com/artprojectgroup/wc-apg-nifcifnie-field).
 
 Tienes la [documentación completa](https://artprojectgroup.es/documentacion/wc-apg-campo-nif-cif-nie), con cada ajuste explicado uno a uno.
+
+Y puedes probarlo ya en la [demo](https://demos.artprojectgroup.es/wc-apg-nifcifnie-field/): un WordPress completo que se abre en tu propio navegador, con el plugin ya instalado y configurado.
 
 ## Instalación
 
@@ -150,11 +185,45 @@ Si tu tienda realizó pedidos con el Bloque de Finalizar compra (o con el checko
 
 `wp eval-file wp-content/plugins/wc-apg-nifcifnie-field/includes/admin/limpieza-meta-duplicados.php`
 
+### ¿Con qué plugins está probado?
+
+Probado con WordPress 7.2, WooCommerce 11.3.1 y PHP 8.5, con compras reales en el bloque Finalizar compra y en el checkout clásico (NIF no válido, NIF válido, número de IVA válido en VIES y número de IVA con envío al país de la tienda):
+
+- WooCommerce PDF Invoices & Packing Slips 6.0.1: el NIF sale en la factura, y el comprobador de datos fiscales lee su numeración.
+- Checkout Field Editor for WooCommerce (ThemeHigh) 2.2.1: funciona desde la 5.0.0, que frena los pedidos sin NIF cuando es obligatorio.
+- FunnelKit Funnel Builder 3.19.0.2 (Store Checkout, formulario clásico): funciona desde la 5.0.0.
+- Redsys Gateway Light 7.1.1, en el terminal de pruebas de Redsys: el pedido llega a la pasarela con el NIF guardado y, con VIES, sin IVA.
+- WooCommerce Stripe Gateway 11.2.0, pagando en modo de pruebas. Apple Pay y Google Pay sin probar.
+- WooCommerce PayPal Payments 4.2.2, pagando en el sandbox de PayPal.
+
 ### ¿Dónde puedo obtener soporte?
 
 **WC - APG NIF/CIF/NIE Field** es un plugin gratuito. **Art Project Group** no proporciona soporte técnico gratuito, pero ofrece un servicio de [soporte técnico](https://artprojectgroup.es/tienda/soporte-tecnico) de pago para instalación y configuración.
 
 ## Changelog
+
+### 5.0.0
+
+- Nuevo: pestaña Comprobador de datos fiscales en los ajustes del plugin, que lista lo que le falta a cada pedido para emitir una factura completa y encuentra huecos y duplicados en la numeración de facturas. Sólo lee: no emite, ni firma, ni numera facturas.
+- Nuevo: ajuste «País que decide la exención de IVA», para que la exención por VIES siga la dirección con la que WooCommerce calcula los impuestos. La dirección de facturación sigue siendo la predeterminada, así que nada cambia si no se elige.
+- Nuevo: ajuste «Si VIES no responde», para hacer el pedido sin IVA y volver a comprobar el número cada hora durante 7 días, con notas en el pedido, un correo si no es válido y avisos propios en el comprobador de datos fiscales. Cobrar el IVA sigue siendo lo predeterminado.
+- Corregido: se rechazaban los CIF españoles cuyo dígito de control en letra es la J.
+- Corregido: se rechazaban los números de IVA búlgaros de residentes extranjeros y otros de diez cifras.
+- Corregido: en el checkout clásico, un número VIES válido no quitaba el IVA si el cliente no marcaba «¿Enviar a una dirección diferente?».
+- Corregido: en el bloque Finalizar compra, escribir el número de IVA justo después de la dirección podía vaciar los campos de la dirección.
+- Corregido: con Checkout Field Editor o plugins similares, el checkout clásico aceptaba pedidos sin el campo NIF/CIF/NIE aunque fuese obligatorio.
+- Corregido: con FunnelKit y otros checkouts que sólo piden la dirección de envío, el número no se validaba, no aplicaba la exención de IVA y el pedido se guardaba sin el NIF de facturación.
+- Corregido: la etiqueta y los mensajes del campo ya se pueden traducir con WPML o Polylang, también en el bloque de Finalizar compra, incluidos los errores al realizar el pedido.
+- Nuevo: ajuste «¿Comprobar en registros oficiales?», para comprobar además del formato que el número existe en el registro oficial de Noruega, Suiza, Tailandia, Singapur, Israel, Colombia, Francia, Chequia o Finlandia. Sólo se consultan números de empresa. Desactivado de serie.
+- Nuevo: validación de los números fiscales de 27 países más, con su dígito de control cuando el algoritmo es público: Australia, Azerbaiyán, Canadá, China, Corea del Sur, Ecuador, Egipto, El Salvador, Ghana, Guatemala, India, Israel, Japón, Kenia, Marruecos, Nueva Zelanda, Pakistán, Paraguay, Rusia, Singapur, Sudáfrica, Tailandia, Taiwán, Turquía, Túnez, Venezuela y Vietnam. Los tipos de número sin algoritmo público se comprueban por su forma, así que no se rechaza ningún número real.
+- Nuevo: se reconocen los números escritos con cifras arábigas o persas, o con cifras y letras de ancho completo.
+- Corregido: un número cuyas primeras letras coinciden con un código de país (un PAN indio que empieza por AT, una Ghana Card que empieza por GHA) se validaba con las reglas de ese país y se rechazaba.
+- Cambiado: los EORI de Noruega, Suiza, Tailandia e Irlanda del Norte se comprueban ahora con fuentes oficiales (el registro del país o la Comisión Europea) en vez de con vatapp.net, que el plugin ya no usa.
+- Mejorado: si el servicio VIES de un país está saturado, el número se vuelve a consultar un segundo después antes de aplicar el IVA, así se pierden menos exenciones válidas.
+- Corregido: un fallo de conexión o una respuesta confusa de VIES daban el número de IVA por no válido; ahora se trata como que VIES no responde.
+- Seguridad: corregido un XSS almacenado a través del campo NIF (CVE-2026-140027); el número se limpia al guardarlo y al leerlo.
+- Mejorado: refuerzo de seguridad: el checkout y «Mi cuenta» sólo leen los campos del NIF que necesitan, después de comprobar ellos mismos la petición.
+- Corregido: en el bloque Finalizar compra, el error de número no válido salía al lado del campo y lo estrechaba, en vez de debajo.
 
 ### 4.18.1
 - Los enlaces a la web, a la documentación, a la donación y al soporte se abren en el idioma de quien mira la pantalla.
@@ -755,4 +824,6 @@ Este plugin se conecta a los siguientes servicios externos:
 1. **API de plugins de WordPress.org**: para obtener información del plugin (como la valoración). Envía el slug del plugin al solicitar los datos. Más información: https://wordpress.org/about/privacy/
 2. **API de validación VIES/EORI de la Comisión Europea**: para validar números de IVA intracomunitario y EORI. Envía el país y el número de IVA (VIES) o el número EORI. Más información: https://commission.europa.eu/privacy-policy-websites-managed-european-commission_es
 3. **API de validación EORI del Gobierno del Reino Unido**: para validar números EORI británicos. Envía el número EORI. Más información: https://www.gov.uk/help/privacy-notice
-4. **API de validación EORI de VatApp**: para validar números EORI. Envía el número EORI. Más información: https://vatapp.net/privacy-policy
+4. **Registros oficiales de empresas de Noruega (Brønnøysundregistrene), Suiza (registro UID de la Oficina Federal de Estadística) y Tailandia (Revenue Department)**: para comprobar los números de esos países, como EORI y, con «¿Comprobar en registros oficiales?» marcado, como número fiscal. Envía el número, sin el nombre ni la dirección del cliente. Más información: https://data.brreg.no/enhetsregisteret/api/dokumentasjon/en/index.html, https://www.uid.admin.ch/ y https://www.rd.go.th/42535.html
+5. **Portales de datos abiertos de Singapur (data.gov.sg), Israel (data.gov.il) y Colombia (datos.gov.co)**: para comprobar los números de empresa de esos países con «¿Comprobar en registros oficiales?» marcado. Envía el número, sin el nombre ni la dirección del cliente. Contiene información del conjunto de entidades de ACRA obtenida de data.gov.sg con la licencia Singapore Open Data Licence 1.0 (https://data.gov.sg/open-data-licence); del Registro de Sociedades del Ministerio de Justicia de Israel publicado en data.gov.il (https://data.gov.il/); y del RUES (Confecámaras) publicado en datos.gov.co con licencia CC BY-SA 4.0 (https://www.datos.gov.co/).
+6. **Registros oficiales de empresas de Francia (API Recherche d'entreprises del Gobierno francés, sobre el registro SIRENE del INSEE), Chequia (ARES, Ministerio de Hacienda) y Finlandia (datos abiertos de la Oficina de Patentes y Registros)**: para comprobar los números de empresa de esos países con «¿Comprobar en registros oficiales?» marcado. Envía el número, sin el nombre ni la dirección del cliente. Más información: https://recherche-entreprises.api.gouv.fr/, https://ares.gov.cz/ y https://avoindata.prh.fi/

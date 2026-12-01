@@ -94,7 +94,8 @@ div.informacion a {
     line-height: 11px;
 }
 
-.woocommerce table.form-table.apg-table .select2-container {
+.woocommerce table.form-table.apg-table .select2-container,
+.woocommerce .apg-comprobador-formulario table.form-table .select2-container {
     min-width: auto !important;
 }
 
@@ -111,14 +112,74 @@ table.apg-table textarea {
     min-height: 200px;
 }
 
+/* Comprobador de datos fiscales: el formulario tiene el mismo ancho que la tabla de la
+   pestaña de ajustes (79 % del área, 586 px como mucho). Los resultados van aparte y
+   ocupan todo el ancho que deja libre el cuadro de información (un contexto de formato
+   propio se coloca junto al flotante en vez de pasar por debajo), porque sus tablas
+   necesitan más sitio; sólo las tablas se salen de los 586 px. */
+.apg-comprobador-formulario {
+    width: 79%;
+    max-width: 586px;
+}
+
+.apg-comprobador-formulario table.form-table {
+    clear: none;
+}
+
+.apg-comprobador {
+    overflow: hidden;
+    padding-right: 20px;
+}
+
+.apg-comprobador > :not(table) {
+    max-width: 586px;
+}
+
+.apg-comprobador table.widefat {
+    margin-bottom: 20px;
+    width: 100%;
+}
+
+.apg-comprobador-formulario .apg-periodo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.apg-comprobador-formulario .apg-periodo input[type=date] {
+    flex: 1;
+    min-width: 0;
+}
+
+.apg-comprobador-formulario .form-table .select2-container {
+    width: 100% !important;
+}
+
+.apg-comprobador-formulario .notice.inline,
+.apg-comprobador .notice.inline {
+    margin: 5px 0 15px;
+}
+
 @media screen and (max-width: 806px) {
     .wrap.woocommerce {
         display: flex;
         flex-direction: column;
     }
 
-    #formulario {
+    #formulario,
+    .apg-comprobador-formulario,
+    .apg-comprobador {
         order: 2;
+    }
+
+    .apg-comprobador {
+        overflow: visible;
+        padding-right: 0;
+    }
+
+    .apg-comprobador table.widefat {
+        display: block;
+        overflow-x: auto;
     }
 
     div.informacion {
@@ -126,7 +187,8 @@ table.apg-table textarea {
     }
 
     table.apg-table,
-    .cabecera {
+    .cabecera,
+    .apg-comprobador-formulario {
         clear: none;
         width: 100%;
     }

@@ -49,7 +49,7 @@ class APG_Campo_NIF_en_Cuenta {
 	 */
 	public function apg_nif_anade_campo_nif_editar_direccion( $campos, $cliente, $formulario ) {
 		if ( ! has_action( 'woocommerce_my_account_after_my_address' ) ) {
-			$campos['nif']   = get_user_meta( $cliente, $formulario . '_nif', true );
+			$campos['nif']   = apg_nif_limpia_numero( get_user_meta( $cliente, $formulario . '_nif', true ) );
 			$campos['email'] = get_user_meta( $cliente, $formulario . '_email', true );
 			$campos['phone'] = get_user_meta( $cliente, $formulario . '_phone', true );
 
@@ -150,7 +150,9 @@ class APG_Campo_NIF_en_Cuenta {
 			$nonce = sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) );
 		}
 
-		$nonce_valido = '' !== $nonce && wp_verify_nonce( $nonce, 'woocommerce-edit_address' );
+		// El nonce de «Mi cuenta» sólo autoriza a guardar en la cuenta propia: si el hook llega
+		// con otro usuario, hace falta permiso sobre esa cuenta.
+		$nonce_valido = '' !== $nonce && wp_verify_nonce( $nonce, 'woocommerce-edit_address' ) && (int) $user_id === get_current_user_id();
 
 		if ( ! $nonce_valido && ! current_user_can( 'edit_user', (int) $user_id ) ) {
 			return;
@@ -159,18 +161,14 @@ class APG_Campo_NIF_en_Cuenta {
 		$campo_origen  = "{$address_type}_nif";
 		$campo_destino = "_wc_{$address_type}/apg/nif";
 
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce `woocommerce-edit_address` (o capacidad edit_user sobre $user_id) verificado unas líneas más arriba, en esta misma función.
 		if ( isset( $_POST[ $campo_origen ] ) ) {
-			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Ídem.
-			$valor = sanitize_text_field( wp_unslash( $_POST[ $campo_origen ] ) );
+			$valor = apg_nif_limpia_numero( sanitize_text_field( wp_unslash( $_POST[ $campo_origen ] ) ) );
 
 			if ( 4 === $contador_argumentos && isset( $argumentos[3] ) && $argumentos[3] instanceof WC_Customer ) {
 				// Tenemos el objeto WC_Customer (formulario de direcciones de "Mi cuenta").
 				$customer = $argumentos[3];
 				$customer->update_meta_data( $campo_origen, $valor );
-				// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Ídem.
 				if ( isset( $_POST[ $campo_destino ] ) ) {
-					// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Ídem.
 					$_POST[ $campo_destino ] = $valor;
 					$customer->update_meta_data( $campo_destino, $valor );
 				}

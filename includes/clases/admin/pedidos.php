@@ -110,7 +110,7 @@ class APG_Campo_NIF_en_Admin_Pedidos {
 			}
 
 			if ( '' !== $valor_nif ) {
-				$campos['nif']['value'] = $valor_nif;
+				$campos['nif']['value'] = apg_nif_limpia_numero( $valor_nif );
 			}
 		}
 
@@ -182,7 +182,7 @@ class APG_Campo_NIF_en_Admin_Pedidos {
 		$heredada = ltrim( $key, '_' ); // `_billing_nif` => `billing_nif` (copia heredada sin guion bajo).
 		// Elimina la copia heredada sin guion bajo para no dejar dos metadatos distintos.
 		$order->delete_meta_data( $heredada );
-		$order->update_meta_data( $key, $value );
+		$order->update_meta_data( $key, apg_nif_limpia_numero( $value ) );
 	}
 
 	/**
@@ -205,15 +205,12 @@ class APG_Campo_NIF_en_Admin_Pedidos {
 			return $datos_cliente;
 		}
 
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce `get-customer-details` verificado con check_ajax_referer() al principio de esta misma función.
 		if ( isset( $_POST['user_id'], $_POST['type'] ) ) {
-			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Ídem.
 			$cliente = absint( wp_unslash( $_POST['user_id'] ) );
-			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Ídem.
 			$formulario = sanitize_text_field( wp_unslash( $_POST['type'] ) );
 
 			if ( $cliente && in_array( $formulario, array( 'billing', 'shipping' ), true ) ) {
-				$datos_cliente[ $formulario . '_nif' ] = get_user_meta( $cliente, $formulario . '_nif', true );
+				$datos_cliente[ $formulario . '_nif' ] = apg_nif_limpia_numero( get_user_meta( $cliente, $formulario . '_nif', true ) );
 			}
 		}
 
@@ -253,8 +250,9 @@ class APG_Campo_NIF_en_Admin_Pedidos {
 		}
 
 		$is_classic_order_edit = in_array( $screen->base, array( 'post', 'post-new' ), true ) && 'shop_order' === $screen->post_type;
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Lectura de sólo vista: decide si encolar CSS en la pantalla de edición de pedidos; no cambia estado ni procesa datos del formulario.
-		$is_hpos_order_edit = 'woocommerce_page_wc-orders' === $screen->id && isset( $_GET['action'] ) && 'edit' === sanitize_key( wp_unslash( $_GET['action'] ) );
+		// Toda la pantalla de pedidos de HPOS, sin mirar `?action=`: las reglas sólo actúan
+		// sobre el panel de dirección en edición, que en el listado no existe.
+		$is_hpos_order_edit = 'woocommerce_page_wc-orders' === $screen->id;
 		if ( ! ( $is_classic_order_edit || $is_hpos_order_edit ) ) {
 			return;
 		}

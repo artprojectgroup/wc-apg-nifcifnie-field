@@ -4,10 +4,10 @@ Donate link: https://artprojectgroup.com/shop/donation
 Tags: nif, cif, nie, eori, vies
 Requires at least: 5.0
 Tested up to: 7.2
-Stable tag: 4.18.1
+Stable tag: 5.0.0
 Requires PHP: 7.4
 WC requires at least: 5.6
-WC tested up to: 11.2.1
+WC tested up to: 11.3.1
 License: GNU General Public License v3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -27,6 +27,8 @@ Add to WooCommerce a NIF/CIF/NIE field for all billing and shipping forms, with 
 * You can customize the priority (position) of the field.
 * You can validate the NIF/CIF/NIE field.
 * You can validate the VIES VAT number field to apply a tax exemption.
+* You can choose whether the VAT exemption follows the billing country or the address WooCommerce uses to calculate taxes.
+* Tax data check: a tab in the plugin settings that reviews your orders and tells you what each one lacks to issue a full invoice (tax number, name or company name, address, VAT breakdown and gaps in the invoice numbering), without issuing or changing anything.
 * You can validate the EORI field to prevent the sale if a valid number is not entered.
 * You can select the country(ies) where the EORI field will be validated.
 * You can customize the label and placeholder of the NIF/CIF/NIE, VIES VAT number or EORI field.
@@ -40,6 +42,10 @@ Add to WooCommerce a NIF/CIF/NIE field for all billing and shipping forms, with 
 * You can override the required status for billing or shipping with the `apg_nif_skip_required` filter.
 * You can change the order amount compared against the configured threshold with the `apg_nif_importe_del_pedido` filter.
 * You can limit how many VIES/EORI lookups a single IP can trigger per minute with the `apg_nif_maximo_consultas_por_minuto` filter (off by default).
+* You can add other invoicing plugins to the tax data check with the `apg_nif_claves_numero_factura` filter, and change how many orders it reviews at once with `apg_nif_comprobador_maximo`.
+* You can check that the number exists in the official business register of Norway, Switzerland, Thailand, Singapore, Israel, Colombia, France, Czechia and Finland, and add other registers with the `apg_nif_registros` filter.
+* When VIES does not answer, you can choose to charge VAT or to apply the exemption and check the number again every hour, with a note in the order and an email if it turns out not to be valid.
+* You can answer instead of VIES (another lookup service, or tests) with the `apg_nif_vies_pre_consulta` filter, change the review period with `apg_nif_vies_plazo_revision` and who gets the warning email with `apg_nif_vies_destinatario_aviso`.
 * Adds a customer download button in WooCommerce (Customers) that includes the NIF/CIF/NIE field in the CSV.
 * Each identifier is checked with the official algorithm of its country, not just its shape.
 * It validates documents from:
@@ -96,6 +102,33 @@ Add to WooCommerce a NIF/CIF/NIE field for all billing and shipping forms, with 
  * San Marino.
  * Ukraine.
  * Uruguay.
+ * Australia.
+ * Azerbaijan.
+ * Canada.
+ * China.
+ * Ecuador.
+ * Egypt.
+ * Ghana.
+ * Guatemala.
+ * Israel.
+ * India.
+ * Japan.
+ * Kenya.
+ * South Korea.
+ * Morocco.
+ * New Zealand.
+ * Pakistan.
+ * Paraguay.
+ * Russia.
+ * Singapore.
+ * El Salvador.
+ * Thailand.
+ * Tunisia.
+ * Turkey.
+ * Taiwan.
+ * Venezuela.
+ * Vietnam.
+ * South Africa.
 * 100% compatible with [WooCommerce PDF Invoices & Packing Slips](https://es.wordpress.org/plugins/woocommerce-pdf-invoices-packing-slips/).
 * 100% compatible with [WPML](https://wpml.org/?aid=80296&affiliate_key=m66Ss5ps0xoS).
 * 100% compatible with [Checkout Field Editor (Checkout Manager) for WooCommerce](https://wordpress.org/plugins/woo-checkout-field-editor-pro/)
@@ -109,6 +142,8 @@ Add to WooCommerce a NIF/CIF/NIE field for all billing and shipping forms, with 
 You can learn more about **WC - APG NIF/CIF/NIE Field** on our [official website](https://artprojectgroup.com/woocommerce-plugins/wc-apg-nif-cif-nie-field), and follow the development on [GitHub](https://github.com/artprojectgroup/wc-apg-nifcifnie-field).
 
 You can also read the [full documentation](https://artprojectgroup.com/documentation/wc-apg-nif-cif-nie-field), with every setting explained one by one.
+
+Or try it right now in the [live demo](https://demos.artprojectgroup.com/wc-apg-nifcifnie-field/): a complete WordPress that opens in your own browser, with the plugin already installed and set up.
 
 == Installation ==
 1. Install the plugin in one of the following ways:
@@ -131,15 +166,49 @@ If your store placed orders via the Checkout block (or the classic checkout) wit
 
 `wp eval-file wp-content/plugins/wc-apg-nifcifnie-field/includes/admin/limpieza-meta-duplicados.php`
 
+= Which plugins has it been tested with? =
+Tested on WordPress 7.2, WooCommerce 11.3.1 and PHP 8.5, with real purchases in both the Checkout block and the classic checkout (wrong NIF, valid NIF, VIES-valid VAT number and VAT number shipped to the store's country):
+
+* WooCommerce PDF Invoices & Packing Slips 6.0.1: the NIF appears on the invoice, and the tax data check reads its invoice numbering.
+* Checkout Field Editor for WooCommerce (ThemeHigh) 2.2.1: works since 5.0.0, which stops orders without the NIF when it is required.
+* FunnelKit Funnel Builder 3.19.0.2 (Store Checkout, classic form): works since 5.0.0.
+* Redsys Gateway Light 7.1.1, in the Redsys test terminal: the order reaches the gateway with the NIF saved and, with VIES, without VAT.
+* WooCommerce Stripe Gateway 11.2.0, paying in test mode. Apple Pay and Google Pay not tested.
+* WooCommerce PayPal Payments 4.2.2, paying in the PayPal sandbox.
+
 = Where can I get support? =
 **WC - APG NIF/CIF/NIE Field** is a free plugin. **Art Project Group** does not provide free technical support, but offers a paid [technical support](https://artprojectgroup.com/shop/technical-support) service for installation and configuration.
 
 == Screenshots ==
-1. Screenshot of WC - APG NIF/CIF/NIE field.
-2. Screenshot of WC - APG NIF/CIF/NIE field. Billing and shipping forms. Checkout Block.
-3. Screenshot of WC - APG NIF/CIF/NIE field. Billing and shipping forms. Classic Shortcode.
+1. Settings: the field, when it is required, validation, official registers, VIES VAT number and EORI number.
+2. Shipping and billing forms in the Checkout block, with the NIF/CIF/NIE/VAT number field.
+3. Billing and shipping forms in the classic checkout.
+4. Tax data check: what each order lacks to issue a full invoice, and gaps and duplicates in the invoice numbering.
+5. Contextual help in the Help tab, with a panel for every section of the settings.
 
 == Changelog ==
+= 5.0.0 =
+* New: Tax data check tab in the plugin settings that lists what each order lacks to issue a full invoice and finds gaps and duplicates in the invoice numbering. It only reads: it does not issue, sign or number invoices.
+* New: "Country that decides the VAT exemption" setting, to make the VIES exemption follow the address WooCommerce uses to calculate taxes. Billing address stays as the default, so nothing changes unless you choose it.
+* New: "If VIES does not answer" setting, to place the order without VAT and check the number again every hour for 7 days, with order notes, an email if it is not valid and its own warnings in the tax data check. Charging VAT stays as the default.
+* Fixed: Spanish CIF numbers whose letter check digit is J were rejected.
+* Fixed: Bulgarian VAT numbers of foreign residents and other ten-digit numbers were rejected.
+* Fixed: in the classic checkout, a valid VIES number did not remove the VAT unless the customer ticked "Ship to a different address?".
+* Fixed: in the Checkout block, typing the VAT number right after the address could empty the address fields.
+* Fixed: with Checkout Field Editor or similar plugins, the classic checkout accepted orders without the NIF/CIF/NIE field even when it was required.
+* Fixed: with FunnelKit and other checkouts that only ask for the shipping address, the number was not validated, did not apply the VAT exemption and the order was saved without the billing NIF.
+* Fixed: the field label and messages can now be translated with WPML or Polylang, also in the Checkout block, including the errors shown when placing the order.
+* New: "Check in official registers?" setting, to check besides the format that the number exists in the official register of Norway, Switzerland, Thailand, Singapore, Israel, Colombia, France, Czechia or Finland. Only business numbers are looked up. Off by default.
+* New: validation of the tax numbers of 27 more countries, with their check digit where the algorithm is public: Australia, Azerbaijan, Canada, China, Ecuador, Egypt, El Salvador, Ghana, Guatemala, India, Israel, Japan, Kenya, Morocco, New Zealand, Pakistan, Paraguay, Russia, Singapore, South Africa, South Korea, Taiwan, Thailand, Tunisia, Turkey, Venezuela and Vietnam. Kinds of number without a public algorithm are checked for their shape, so no real number is rejected.
+* New: numbers typed with Arabic or Persian digits, or with full-width digits and letters, are recognised.
+* Fixed: a number whose first letters match a country code (an Indian PAN starting with AT, a Ghana Card starting with GHA) was checked with that country's rules and rejected.
+* Changed: EORI numbers of Norway, Switzerland, Thailand and Northern Ireland are now checked against official sources (the country's register or the European Commission) instead of vatapp.net, which the plugin no longer uses.
+* Improved: when the VIES service of a country is busy, the number is checked again one second later before applying VAT, so fewer valid exemptions are lost.
+* Fixed: a connection failure or an unclear answer from VIES showed the VAT number as not valid; now it is treated as VIES not answering.
+* Security: fixed a stored cross-site scripting through the NIF field (CVE-2026-140027); the number is now cleaned when it is saved and when it is read.
+* Improved: security hardening: the checkout and My Account only read the NIF fields they need, after checking the request themselves.
+* Fixed: in the Checkout block, the invalid number error appeared beside the field and squeezed it, instead of below it.
+
 = 4.18.1 =
 * The links to the website, the documentation, the donation and the support now open in the language of whoever is looking at the screen.
 = 4.18.0 =
@@ -488,6 +557,9 @@ If your store placed orders via the Checkout block (or the classic checkout) wit
 * Initial version.
 
 == Upgrade Notice ==
+= 5.0.0 =
+* Security fix: a stored XSS through the NIF field. Also, the checkout behaves differently in some stores: more VIES numbers remove VAT, Checkout Field Editor and FunnelKit no longer let orders through without a valid NIF, and 27 more countries are validated.
+
 = 4.17.0 =
 * Fixes valid VAT numbers being rejected in twelve countries and adds validation for eight more. Recommended if you sell outside Spain.
 
@@ -522,6 +594,16 @@ If you find this plugin useful, you can support its development with a [small do
  - It sends the EORI number.
  - More information: https://www.gov.uk/help/privacy-notice
 
-4. To the VatApp EORI number validation API.
- - It sends the EORI number.
- - More information: https://vatapp.net/privacy-policy
+4. To the official business registers of Norway (Brønnøysund Register Centre), Switzerland (UID register of the Federal Statistical Office) and Thailand (Revenue Department), to check numbers from those countries: as EORI numbers, and as tax numbers when "Check in official registers?" is ticked.
+ - It sends the business or tax number, without the customer's name or address.
+ - More information: https://data.brreg.no/enhetsregisteret/api/dokumentasjon/en/index.html, https://www.uid.admin.ch/ and https://www.rd.go.th/42535.html
+
+5. To the open data portals of Singapore (data.gov.sg), Israel (data.gov.il) and Colombia (datos.gov.co), to check business numbers from those countries when "Check in official registers?" is ticked.
+ - It sends the business number, without the customer's name or address.
+ - Contains information from the ACRA entities dataset accessed from data.gov.sg, made available under the terms of the Singapore Open Data Licence version 1.0: https://data.gov.sg/open-data-licence
+ - Contains information from the Registrar of Companies of the Israeli Ministry of Justice, published at data.gov.il: https://data.gov.il/
+ - Contains data from the RUES (Confecámaras) published at datos.gov.co under the CC BY-SA 4.0 licence: https://www.datos.gov.co/
+
+6. To the official business registers of France (Recherche d'entreprises API of the French government, on the INSEE SIRENE register), Czechia (ARES, Ministry of Finance) and Finland (open data of the Finnish Patent and Registration Office), to check business numbers from those countries when "Check in official registers?" is ticked.
+ - It sends the business number, without the customer's name or address.
+ - More information: https://recherche-entreprises.api.gouv.fr/, https://ares.gov.cz/ and https://avoindata.prh.fi/

@@ -2,7 +2,7 @@
 /*
 Plugin Name: WC - APG NIF/CIF/NIE Field
 Requires Plugins: woocommerce
-Version: 4.18.1
+Version: 5.0.0
 Plugin URI: https://wordpress.org/plugins/wc-apg-nifcifnie-field/
 Description: Add to WooCommerce a NIF/CIF/NIE field.
 Author URI: https://artprojectgroup.es/
@@ -11,9 +11,8 @@ License: GNU General Public License v3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 Requires at least: 5.0
 Requires PHP: 7.4
-Tested up to: 7.2
 WC requires at least: 5.6
-WC tested up to: 11.2.1
+WC tested up to: 11.3.1
 Text Domain: wc-apg-nifcifnie-field
 Domain Path: /languages
 
@@ -37,7 +36,7 @@ define( 'DIRECCION_apg_nif', plugin_basename( __FILE__ ) );
  *
  * @var string
  */
-define( 'VERSION_apg_nif', '4.18.1' );
+define( 'VERSION_apg_nif', '5.0.0' );
 
 // Funciones generales de APG. Siempre con ruta absoluta: varios plugins de APG tienen un
 // archivo con este mismo nombre, y una ruta relativa puede resolverse contra el
@@ -197,7 +196,10 @@ if ( is_plugin_active( 'woocommerce/woocommerce.php' ) || is_network_only_plugin
 			add_action( 'woocommerce_screen_ids', array( $this, 'apg_nif_screen_id' ) );
 
 			// Carga funciones externas.
+			include_once plugin_dir_path( __FILE__ ) . 'includes/clases/fiscal.php';
 			include_once plugin_dir_path( __FILE__ ) . 'includes/clases/pedido.php';
+			include_once plugin_dir_path( __FILE__ ) . 'includes/clases/vies-pendientes.php';
+			include_once plugin_dir_path( __FILE__ ) . 'includes/clases/registros.php';
 			include_once plugin_dir_path( __FILE__ ) . 'includes/clases/mi-cuenta.php';
 			include_once plugin_dir_path( __FILE__ ) . 'includes/clases/direcciones.php';
 		}
@@ -208,7 +210,51 @@ if ( is_plugin_active( 'woocommerce/woocommerce.php' ) || is_network_only_plugin
 		 * @return void
 		 */
 		public function apg_nif_tab() {
+			if ( 'comprobador' === self::pestana_actual() ) {
+				APG_NIF_Comprobador::pantalla();
+
+				return;
+			}
+
 			include plugin_dir_path( __FILE__ ) . 'includes/formulario.php';
+		}
+
+		/**
+		 * Pestaña abierta en la página de ajustes: `ajustes` o `comprobador`.
+		 *
+		 * @return string
+		 */
+		public static function pestana_actual() {
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Sólo elige qué pestaña se pinta; no cambia nada.
+			$pestana = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : '';
+
+			return 'comprobador' === $pestana ? 'comprobador' : 'ajustes';
+		}
+
+		/**
+		 * Pinta las pestañas de la página de ajustes con el marcado nativo de WordPress.
+		 *
+		 * @param string $actual Pestaña abierta.
+		 * @return void
+		 */
+		public static function pestanas( $actual ) {
+			$pestanas = array(
+				'ajustes'     => __( 'Settings', 'wc-apg-nifcifnie-field' ),
+				'comprobador' => __( 'Tax data check', 'wc-apg-nifcifnie-field' ),
+			);
+
+			echo '<nav class="nav-tab-wrapper woo-nav-tab-wrapper">';
+			foreach ( $pestanas as $clave => $nombre ) {
+				$url = admin_url( 'admin.php?page=wc-apg-nifcifnie-field' . ( 'ajustes' === $clave ? '' : '&tab=' . $clave ) );
+				printf(
+					'<a href="%1$s" class="nav-tab%2$s"%3$s>%4$s</a>',
+					esc_url( $url ),
+					$actual === $clave ? ' nav-tab-active' : '',
+					$actual === $clave ? ' aria-current="page"' : '',
+					esc_html( $nombre )
+				);
+			}
+			echo '</nav>';
 		}
 
 		/**
@@ -232,6 +278,9 @@ if ( is_plugin_active( 'woocommerce/woocommerce.php' ) || is_network_only_plugin
 				include_once plugin_dir_path( __FILE__ ) . 'includes/clases/class-apg-nif-help.php';
 				add_action( 'load-' . $apg_nif_pantalla, array( 'APG_NIF_Help', 'add_tabs' ) );
 			}
+
+			// Comprobador de datos fiscales: pestaña de esta misma página, que sólo lee pedidos.
+			include_once plugin_dir_path( __FILE__ ) . 'includes/clases/admin/comprobador.php';
 		}
 
 		/**
@@ -306,6 +355,8 @@ if ( is_plugin_active( 'woocommerce/woocommerce.php' ) || is_network_only_plugin
 			'requerido_envio'   => '0',
 			'mostrar_envio'     => '0',
 			'validacion'        => '0',
+			// Consulta en registros oficiales de fuera de la UE (Noruega, Suiza…).
+			'validacion_registro' => '0',
 			// VIES.
 			'validacion_vies'   => '0',
 			'etiqueta_vies'     => 'NIF/CIF/NIE/VAT number',
@@ -318,6 +369,10 @@ if ( is_plugin_active( 'woocommerce/woocommerce.php' ) || is_network_only_plugin
 			'placeholder_eori'  => __( 'NIF/CIF/NIE/EORI number', 'wc-apg-nifcifnie-field' ),
 			'error_eori'        => __( 'Please enter a valid EORI number.', 'wc-apg-nifcifnie-field' ),
 			'eori_paises'       => array(),
+			// País que decide la exención: 'facturacion' (lo de siempre) o 'woocommerce'.
+			'exencion_pais'     => 'facturacion',
+			// Si VIES no responde: '0' cobra el IVA (lo de siempre), '1' aplica la exención y la revisa después.
+			'vies_provisional'  => '0',
 		);
 
 		$opciones = wp_parse_args( $opciones, $predeterminadas );
@@ -337,6 +392,7 @@ if ( is_plugin_active( 'woocommerce/woocommerce.php' ) || is_network_only_plugin
 			'requerido_envio'   => '1' === $opciones['requerido_envio'] ? '1' : '0',
 			'mostrar_envio'     => '1' === $opciones['mostrar_envio'] ? '1' : '0',
 			'validacion'        => '1' === $opciones['validacion'] ? '1' : '0',
+			'validacion_registro' => '1' === $opciones['validacion_registro'] ? '1' : '0',
 			'validacion_vies'   => '1' === $opciones['validacion_vies'] ? '1' : '0',
 			'etiqueta_vies'     => sanitize_text_field( $opciones['etiqueta_vies'] ),
 			'placeholder_vies'  => sanitize_text_field( $opciones['placeholder_vies'] ),
@@ -347,6 +403,8 @@ if ( is_plugin_active( 'woocommerce/woocommerce.php' ) || is_network_only_plugin
 			'placeholder_eori'  => sanitize_text_field( $opciones['placeholder_eori'] ),
 			'error_eori'        => sanitize_text_field( $opciones['error_eori'] ),
 			'eori_paises'       => is_array( $opciones['eori_paises'] ) ? array_map( 'sanitize_text_field', $opciones['eori_paises'] ) : array(),
+			'exencion_pais'     => 'woocommerce' === $opciones['exencion_pais'] ? 'woocommerce' : 'facturacion',
+			'vies_provisional'  => '1' === $opciones['vies_provisional'] ? '1' : '0',
 		);
 	}
 
@@ -429,6 +487,18 @@ function apg_nif_instalar() {
 register_activation_hook( __FILE__, 'apg_nif_instalar' );
 
 /**
+ * Quita la revisión programada de exenciones provisionales al desactivar el plugin.
+ *
+ * La lista de pedidos pendientes se conserva: al reactivarlo se sigue revisando.
+ *
+ * @return void
+ */
+function apg_nif_desactivar() {
+	wp_clear_scheduled_hook( 'apg_nif_revisa_vies' );
+}
+register_deactivation_hook( __FILE__, 'apg_nif_desactivar' );
+
+/**
  * Elimina opciones y *transients* del plugin en su desinstalación.
  *
  * Además de las opciones fijas, borra los *transients* con nombre dinámico:
@@ -449,9 +519,11 @@ function apg_nif_desinstalar() {
 	delete_option( 'apg_nif_settings' );
 	delete_option( 'apg_nif_actualizado' );
 	delete_option( 'apg_nif_meta_pedido_migrado' );
+	delete_option( 'apg_nif_vies_pendientes' );
+	wp_clear_scheduled_hook( 'apg_nif_revisa_vies' );
 
 	// Transients de nombre dinámico (caché de VIES/EORI y resultado de la limpieza).
-	foreach ( array( 'apg_vies_', 'apg_eori_', 'apg_nif_limpieza_resultado_' ) as $prefijo ) {
+	foreach ( array( 'apg_vies_', 'apg_eori_', 'apg_reg_', 'apg_nif_limpieza_resultado_' ) as $prefijo ) {
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$wpdb->query(
 			$wpdb->prepare(

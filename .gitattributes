@@ -1,0 +1,3 @@
+# Lo que vive en el repositorio pero no entra en el ZIP del plugin.
+/.github         export-ignore
+/.gitattributes  export-ignore

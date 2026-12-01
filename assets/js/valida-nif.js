@@ -82,7 +82,10 @@ jQuery(function ($) {
             action: action,
             billing_nif: nif,
             billing_country: campoPais.val(),
-            shipping_country: campoEnvio.val(),
+            // Sin «¿Enviar a una dirección diferente?» marcada, el país de envío oculto conserva
+            // el de la tienda y anularía la exención: WooCommerce envía entonces a la dirección
+            // de facturación.
+            shipping_country: ($('#ship-to-different-address-checkbox').length && !$('#ship-to-different-address-checkbox').is(':checked')) ? campoPais.val() : campoEnvio.val(),
             nonce: apg_nif_ajax.nonce,
         };
 
@@ -120,7 +123,7 @@ jQuery(function ($) {
                         } else if (requiereVIES && res.valido_vies === 44) {
                             wrapper.append(
                                 '<p id="' + escHtml(infoID) + '" class="checkout-inline-info-message" aria-live="polite" style="display:block;width:100%;margin:8px 0 0;clear:both;box-sizing:border-box;font-size:.875em;line-height:1.4;color:#666;">' +
-                                    escHtml(apg_nif_ajax.vies_info) +
+                                    escHtml(res.provisional ? apg_nif_ajax.vies_info_provisional : apg_nif_ajax.vies_info) +
                                 '</p>'
                             );
                         }

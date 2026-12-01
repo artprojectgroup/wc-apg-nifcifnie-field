@@ -1,0 +1,16 @@
+<wpml-config>
+	<admin-texts>
+		<key name="apg_nif_settings">
+			<key name="etiqueta" />
+			<key name="placeholder" />
+			<key name="error" />
+			<key name="etiqueta_vies" />
+			<key name="placeholder_vies" />
+			<key name="error_vies" />
+			<key name="error_vies_max" />
+			<key name="etiqueta_eori" />
+			<key name="placeholder_eori" />
+			<key name="error_eori" />
+		</key>
+	</admin-texts>
+</wpml-config>
