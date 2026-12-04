@@ -399,7 +399,7 @@ Probado con WordPress 7.2, WooCommerce 11.3.1 y PHP 8.5, con compras reales en e
 
 - Arreglos menores.
 
-### 4.7
+### 4.7.0
 
 - Adición de botón de descarga de clientes en WooCommerce (Clientes) que incluye el campo NIF/CIF/NIE en el CSV.
 - Arreglos menores.
@@ -408,7 +408,7 @@ Probado con WordPress 7.2, WooCommerce 11.3.1 y PHP 8.5, con compras reales en e
 
 - Arreglos menores.
 
-### 4.6
+### 4.6.0
 
 - Adición de validación de documentos para nuevos países.
 - Arreglos menores.
@@ -421,7 +421,7 @@ Probado con WordPress 7.2, WooCommerce 11.3.1 y PHP 8.5, con compras reales en e
 
 - Arreglos menores.
 
-### 4.5
+### 4.5.0
 
 - Añadidos los phpDocs en el código.
 - Corregida la compatibilidad con Checkout Field Editor (Checkout Manager) for WooCommerce.
@@ -431,17 +431,17 @@ Probado con WordPress 7.2, WooCommerce 11.3.1 y PHP 8.5, con compras reales en e
 
 - Arreglos menores.
 
-### 4.4
+### 4.4.0
 
 - Corregida la gestión de la excepción del impuesto.
 - Arreglos menores.
 
-### 4.3
+### 4.3.0
 
 - Corregida la gestión de los campos requeridos en las direcciones de Mi cuenta.
 - Arreglos menores.
 
-### 4.2
+### 4.2.0
 
 - Corregida la validación JavaScript.
 - Arreglos menores.
@@ -450,7 +450,7 @@ Probado con WordPress 7.2, WooCommerce 11.3.1 y PHP 8.5, con compras reales en e
 
 - Corrección y unificación de usermetas.
 
-### 4.1
+### 4.1.0
 
 - Añadida comprobación del país de envío en la excepción del impuesto.
 - Arreglos menores.
@@ -493,7 +493,7 @@ Probado con WordPress 7.2, WooCommerce 11.3.1 y PHP 8.5, con compras reales en e
 
 - Arreglos menores.
 
-### 4.0
+### 4.0.0
 
 - Añadida compatibilidad completa de la validación VIES y EORI al Bloque de Finalizar compra.
 - Mejora de rendimiento general.
@@ -505,7 +505,7 @@ Probado con WordPress 7.2, WooCommerce 11.3.1 y PHP 8.5, con compras reales en e
 
 - Arreglos menores.
 
-### 3.2
+### 3.2.0
 
 - Añadido filtro `apg_nif_add_fields`.
 - Mejora de la validación.
@@ -518,7 +518,7 @@ Probado con WordPress 7.2, WooCommerce 11.3.1 y PHP 8.5, con compras reales en e
 
 - Arreglos menores.
 
-### 3.1
+### 3.1.0
 
 - Mejora de la seguridad.
 - Mejora el proceso de validación internacional.
@@ -584,7 +584,7 @@ Probado con WordPress 7.2, WooCommerce 11.3.1 y PHP 8.5, con compras reales en e
 
 - Corregido un error que afecta a versiones anteriores a WooCommerce 8.9.
 
-### 3.0
+### 3.0.0
 
 - Añade soporte al bloque Finalizar compra.
 - Mejora de la compatibilidad con plugins de terceros.
@@ -597,7 +597,7 @@ Probado con WordPress 7.2, WooCommerce 11.3.1 y PHP 8.5, con compras reales en e
 
 - Arreglos menores.
 
-### 2.1
+### 2.1.0
 
 - Añadida compatibilidad con HPOS.
 
@@ -605,7 +605,7 @@ Probado con WordPress 7.2, WooCommerce 11.3.1 y PHP 8.5, con compras reales en e
 
 - Arreglos menores.
 
-### 2.0
+### 2.0.0
 
 - Añadida opción de validación del número EORI **Actualización patrocinada por [OldWood - Ground, Oil Varnishes & Natural Colours](https://www.oldwood1700.com)**.
 - Añadida opción de selección de prioridad del campo NIF/CIF/NIE.
@@ -663,11 +663,11 @@ Probado con WordPress 7.2, WooCommerce 11.3.1 y PHP 8.5, con compras reales en e
 
 - Ajuste para hacer compatible la nueva opción con WooCommerce PDF Invoices & Packing Slips.
 
-### 1.7
+### 1.7.0
 
 - Ahora puedes quitar los campos teléfono y correo electrónico de la dirección predeterminada.
 
-### 1.6
+### 1.6.0
 
 - Mensajes de error personalizables y traducibles con WPML.
 - Arreglos menores.
@@ -676,7 +676,7 @@ Probado con WordPress 7.2, WooCommerce 11.3.1 y PHP 8.5, con compras reales en e
 
 - Adición de la exclusión de impuestos en los gastos de envío.
 
-### 1.5
+### 1.5.0
 
 - Eliminación de la exclusión de impuestos en los gastos de envío.
 - Añadidos los campos teléfono y correo electrónico en las direcciones internacionales.
@@ -699,7 +699,7 @@ Probado con WordPress 7.2, WooCommerce 11.3.1 y PHP 8.5, con compras reales en e
 
 - Pequeños arreglos.
 
-### 1.4
+### 1.4.0
 
 - Añadida personalización de la etiqueta y marcador de posición del campo.
 - Actualización de captura de pantalla.
@@ -713,7 +713,7 @@ Probado con WordPress 7.2, WooCommerce 11.3.1 y PHP 8.5, con compras reales en e
 
 - Pequeños arreglos.
 
-### 1.3
+### 1.3.0
 
 - Añadidos los campos en WooCommerce PDF Invoices & Packing Slips para facturas con direcciones fuera de España.
 
@@ -752,7 +752,7 @@ Probado con WordPress 7.2, WooCommerce 11.3.1 y PHP 8.5, con compras reales en e
 
 - Arreglo de la validación del número CIF.
 
-### 1.2
+### 1.2.0
 
 - Evita la validación del campo NIF/CIF/NIE fuera de España.
 - Arreglos menores.
@@ -782,7 +782,7 @@ Probado con WordPress 7.2, WooCommerce 11.3.1 y PHP 8.5, con compras reales en e
 
 - Internacionalización de la validación del número VIES.
 
-### 1.1
+### 1.1.0
 
 - Añadida opción de validación del número VIES.
 
@@ -803,24 +803,24 @@ Probado con WordPress 7.2, WooCommerce 11.3.1 y PHP 8.5, con compras reales en e
 - Arreglo del formato de direcciones en los correos electrónicos.
 - Arreglo de traducciones faltantes en español.
 
-### 1.0
+### 1.0.0
 
 - Muestra el campo correo en los pedidos creados manualmente.
 - Muestra el correo electrónico en los datos de cliente.
 - Eliminadas todas las clases personalizadas de los campos para mejorar la compatibilidad universal con las plantillas.
 - Estructura interna del plugin totalmente reescrita para facilitar su mantenimiento.
 
-### 0.3
+### 0.3.0
 
 - Carga del valor del campo NIF/CIF/NIE en los pedidos creados manualmente.
 
-### 0.2
+### 0.2.0
 
 - Añadidas nuevas opciones de configuración.
 - Actualización de traducción.
 - Actualización de captura de pantalla.
 
-### 0.1
+### 0.1.0
 
 - Versión inicial.
 

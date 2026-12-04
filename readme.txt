@@ -334,36 +334,36 @@ Tested on WordPress 7.2, WooCommerce 11.3.1 and PHP 8.5, with real purchases in 
 * Minor fixes.
 = 4.7.0.1 =
 * Minor fixes.
-= 4.7 =
+= 4.7.0 =
 * Addition of a customer download button in WooCommerce (Customers) that includes the NIF/CIF/NIE field in the CSV.
 * Minor fixes.
 = 4.6.0.1 =
 * Minor fixes.
-= 4.6 =
+= 4.6.0 =
 * Addition of document validation for new countries.
 * Minor fixes.
 = 4.5.0.2 =
 * Minor fixes.
 = 4.5.0.1 =
 * Minor fixes.
-= 4.5 =
+= 4.5.0 =
 * Added PHPDoc blocks throughout the code.
 * Fixed compatibility with Checkout Field Editor (Checkout Manager) for WooCommerce.
 * Minor fixes.
 = 4.4.0.1 =
 * Minor fixes.
-= 4.4 =
+= 4.4.0 =
 * Fixed tax exemption handling.
 * Minor fixes.
-= 4.3 =
+= 4.3.0 =
 * Fixed required field handling in the addresses on the My Account page.
 * Minor fixes.
-= 4.2 =
+= 4.2.0 =
 * Fixed JavaScript validation.
 * Minor fixes.
 = 4.1.0.1 =
 * Correction and unification of user metas.
-= 4.1 =
+= 4.1.0 =
 * Added shipping country check to the tax exemption.
 * Minor fixes.
 = 4.0.0.9 =
@@ -386,7 +386,7 @@ Tested on WordPress 7.2, WooCommerce 11.3.1 and PHP 8.5, with real purchases in 
 * Minor fixes.
 = 4.0.0.1 =
 * Minor fixes.
-= 4.0 =
+= 4.0.0 =
 * Full compatibility added for VIES and EORI validation in the Checkout Block.
 * General performance improvements.
 * Full code compliance with WordPress security standards.
@@ -394,14 +394,14 @@ Tested on WordPress 7.2, WooCommerce 11.3.1 and PHP 8.5, with real purchases in 
 * Minor fixes.
 = 3.2.0.1 =
 * Small fixes.
-= 3.2 =
+= 3.2.0 =
 * Added `apg_nif_add_fields` filter.
 * Improved validation.
 = 3.1.0.2 =
 * Small fixes.
 = 3.1.0.1 =
 * Small fixes.
-= 3.1 =
+= 3.1.0 =
 * Improved security.
 * Improved international validation process.
 * Small fixes.
@@ -435,18 +435,18 @@ Tested on WordPress 7.2, WooCommerce 11.3.1 and PHP 8.5, with real purchases in 
 * Small fixes.
 = 3.0.1 =
 * Fixed a bug affecting versions below WooCommerce 8.9.
-= 3.0 =
+= 3.0.0 =
 * Added support for the Checkout block.
 * Improved compatibility with third party plugins.
 = 2.1.0.2 =
 * Small fixes.
 = 2.1.0.1 =
 * Small fixes.
-= 2.1 =
+= 2.1.0 =
 * Added HPOS support.
 = 2.0.1 =
 * Small fixes.
-= 2.0 =
+= 2.0.0 =
 * Added EORI number validation option **Upgrade sponsored by [OldWood - Ground, Oil Varnishes & Natural Colours](https://www.oldwood1700.com)**.
 * Added option to select priority of the field NIF/CIF/NIE.
 * Added two filters to display and customize an error message for the billing form: `apg_nif_display_error_message` and `apg_nif_error_message`. 
@@ -478,14 +478,14 @@ Tested on WordPress 7.2, WooCommerce 11.3.1 and PHP 8.5, with real purchases in 
 * VIES validation fix for Greece and Ireland.
 = 1.7.1 =
 * Adjustment to make the new option compatible with WooCommerce PDF Invoices & Packing Slips.
-= 1.7 =
+= 1.7.0 =
 * Now you can now remove the phone and email fields from the default address.
-= 1.6 =
+= 1.6.0 =
 * Customizable error messages and translatable with WPML.
 * Small fixes.
 = 1.5.1 =
 * Added tax exemption on shipping costs.
-= 1.5 =
+= 1.5.0 =
 * Removed tax exemption on shipping costs.
 * Added phone and email fields in international addresses.
 * Small fixes.
@@ -498,7 +498,7 @@ Tested on WordPress 7.2, WooCommerce 11.3.1 and PHP 8.5, with real purchases in 
 * Small fixes.
 = 1.4.0.1 =
 * Small fixes.
-= 1.4 =
+= 1.4.0 =
 * Added customization for the field label and placeholder.
 * Updated screenshot.
 = 1.3.0.2 =
@@ -506,7 +506,7 @@ Tested on WordPress 7.2, WooCommerce 11.3.1 and PHP 8.5, with real purchases in 
 * Removed all the changes of fields order.
 = 1.3.0.1 =
 * Small fixes.
-= 1.3 =
+= 1.3.0 =
 * Added fields in WooCommerce PDF Invoices & Packing Slips for invoices with addresses outside Spain.
 = 1.2.1.3 =
 * Small fixes.
@@ -527,7 +527,7 @@ Tested on WordPress 7.2, WooCommerce 11.3.1 and PHP 8.5, with real purchases in 
 * Screenshot updated.
 = 1.2.0.1 =
 * Fixed CIF number validation.
-= 1.2 =
+= 1.2.0 =
 * Prevent NIF/CIF/NIE field validation out from Spain.
 * Minor fixes.
 = 1.1.0.6 =
@@ -543,7 +543,7 @@ Tested on WordPress 7.2, WooCommerce 11.3.1 and PHP 8.5, with real purchases in 
 * Improved VIES number validation.
 = 1.1.0.1 =
 * Internationalization of VIES number validation.
-= 1.1 =
+= 1.1.0 =
 * Added VIES VAT number validation option.
 = 1.0.1.3 =
 * Adjust to optimize WooCommerce 3.0 compatibility.
@@ -554,18 +554,18 @@ Tested on WordPress 7.2, WooCommerce 11.3.1 and PHP 8.5, with real purchases in 
 = 1.0.1 =
 * Fixed email addresses format.
 * Fixed missed Spanish translations.
-= 1.0 =
+= 1.0.0 =
 * Display the email field in manually created orders.
 * Display the email in customer data.
 * Removed all custom classes from fields to improve universal compatibility with templates.
 * Internal plugin structure fully rewritten for easy maintenance.
-= 0.3 =
+= 0.3.0 =
 * Load the NIF/CIF/NIE field value in manually created orders.
-= 0.2 =
+= 0.2.0 =
 * Added new setting options.
 * Updated translation.
 * Updated screenshot.
-= 0.1 =
+= 0.1.0 =
 * Initial version.
 
 == Upgrade Notice ==
