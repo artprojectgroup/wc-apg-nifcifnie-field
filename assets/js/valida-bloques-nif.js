@@ -65,6 +65,9 @@ jQuery(document).ready(function ($) {
     }
     const sanitizeNif = (valor = "") => (
         (valor || "")
+            // cifras árabes y persas a latinas, como hace el servidor (NFKD no las convierte)
+            .replace(/[\u0660-\u0669]/g, (c) => String(c.charCodeAt(0) - 0x0660))
+            .replace(/[\u06F0-\u06F9]/g, (c) => String(c.charCodeAt(0) - 0x06F0))
             .normalize("NFKD")
             // quita zero-width, NBSP y similares
             .replace(/[\u200B-\u200D\uFEFF\u00A0]/g, "")

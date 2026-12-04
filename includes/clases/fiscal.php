@@ -54,9 +54,9 @@ function apg_nif_pais_destino_exencion( string $modo, string $calculo_wc, string
 /**
  * Agrupa números de factura por serie y localiza huecos y duplicados.
  *
- * La serie es lo que rodea a la última tanda de cifras (prefijo y sufijo) más el año de la
- * factura: muchas tiendas reinician la numeración cada año y, sin el año, un 1 de enero
- * parecería un duplicado. Si la tienda no reinicia, separar por años sólo deja sin revisar
+ * La serie es lo que rodea a la última tanda de cifras (prefijo y sufijo; si esa tanda es un
+ * año que va detrás del número, la anterior) más el año de la factura: muchas tiendas
+ * reinician la numeración cada año y, sin el año, un 1 de enero parecería un duplicado. Si la tienda no reinicia, separar por años sólo deja sin revisar
  * el salto de un año al siguiente; nunca inventa un hueco.
  *
  * Sólo se revisa entre el número más bajo y el más alto que aparecen: lo que quede fuera del
@@ -70,7 +70,12 @@ function apg_nif_revisa_numeracion( array $facturas ): array {
 
 	foreach ( $facturas as $factura ) {
 		$numero = trim( (string) $factura['numero'] );
-		if ( ! preg_match( '/^(.*?)(\d+)(\D*)$/', $numero, $partes ) ) {
+		// Si la última tanda es un año detrás de otra tanda («15/2026», «F-0001-2026»), el
+		// número es la tanda anterior: si no, cada factura sería una serie distinta. Salvo
+		// que la anterior también parezca un año («2026-2015» es la factura 2015 de 2026).
+		$con_anio = preg_match( '/^(.*?)(\d+)(\D+(?:19|20)\d{2}\D*)$/', $numero, $partes )
+			&& ! preg_match( '/^(?:19|20)\d{2}$/', $partes[2] );
+		if ( ! $con_anio && ! preg_match( '/^(.*?)(\d+)(\D*)$/', $numero, $partes ) ) {
 			continue;
 		}
 
@@ -195,11 +200,11 @@ function apg_nif_limpia_numero( $valor ): string {
 	}
 
 	$valor  = apg_nif_cifras_latinas( wp_strip_all_tags( (string) $valor ) );
-	$limpio = preg_replace( '/[^\p{L}\p{N} .\/&-]/u', '', $valor );
+	$limpio = preg_replace( '/[^\p{L}\p{N} .\/&+*-]/u', '', $valor );
 
 	// `null` sólo si el texto no es UTF-8 válido: entonces se queda en lo seguro.
 	if ( null === $limpio ) {
-		$limpio = preg_replace( '/[^A-Za-z0-9 .\/&-]/', '', $valor );
+		$limpio = preg_replace( '/[^A-Za-z0-9 .\/&+*-]/', '', $valor );
 	}
 
 	return trim( preg_replace( '/\s+/', ' ', (string) $limpio ) );

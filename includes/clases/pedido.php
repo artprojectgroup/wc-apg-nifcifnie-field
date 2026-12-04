@@ -505,6 +505,11 @@ class APG_Campo_NIF_en_Pedido {
 			// de comprobar. Los dos hooks llegan después de la revalidación de arriba.
 			add_action( 'woocommerce_checkout_order_created', array( $this, 'apg_nif_marca_exencion_provisional' ) );
 			add_action( 'woocommerce_store_api_checkout_order_processed', array( $this, 'apg_nif_marca_exencion_provisional' ) );
+			// WooCommerce anterior a la 7.2 sólo tiene el nombre antiguo del hook de Bloques. En
+			// las versiones nuevas no se engancha: sigue existiendo, pero como obsoleto y avisando.
+			if ( defined( 'WC_VERSION' ) && version_compare( WC_VERSION, '7.2', '<' ) ) {
+				add_action( 'woocommerce_blocks_checkout_order_processed', array( $this, 'apg_nif_marca_exencion_provisional' ) );
+			}
         }
 		
 		// EORI.
@@ -1367,10 +1372,11 @@ class APG_Campo_NIF_en_Pedido {
 			return false;
 		}
 
-		$ip = class_exists( 'WC_Geolocation' ) ? WC_Geolocation::get_ip_address() : '';
-		if ( '' === $ip && isset( $_SERVER['REMOTE_ADDR'] ) ) {
-			$ip = sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) );
-		}
+		// Sólo REMOTE_ADDR: WC_Geolocation se fía de X-Real-IP y X-Forwarded-For, que elige el
+		// visitante, y con ellos se esquivaría el límite o se agotaría el de otra IP. Detrás de
+		// un proxy, el filtro permite dar la IP real ya validada.
+		$ip = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+		$ip = (string) apply_filters( 'apg_nif_ip_cliente', filter_var( $ip, FILTER_VALIDATE_IP ) ? $ip : '' );
 
 		if ( '' === $ip ) {
 			return false;
@@ -1765,7 +1771,13 @@ class APG_Campo_NIF_en_Pedido {
 				continue;
 			}
 
-			$campos   = WC()->checkout()->get_checkout_fields( $grupo );
+			// Un editor de campos lo ha quitado del formulario: no se puede exigir lo que el
+			// cliente no tiene dónde escribir (el pedido quedaría bloqueado sin remedio).
+			$campos = WC()->checkout()->get_checkout_fields( $grupo );
+			if ( ! isset( $campos[ $clave ] ) ) {
+				continue;
+			}
+
 			$etiqueta = ! empty( $campos[ $clave ]['label'] ) ? wp_strip_all_tags( $campos[ $clave ]['label'] ) : 'NIF/CIF/NIE';
 			/* translators: %s: field label, as WooCommerce builds it */
 			$etiqueta = 'shipping' === $grupo ? sprintf( _x( 'Shipping %s', 'checkout-validation', 'woocommerce' ), $etiqueta ) : sprintf( _x( 'Billing %s', 'checkout-validation', 'woocommerce' ), $etiqueta ); // phpcs:ignore WordPress.WP.I18n.TextDomainMismatch -- Mismo texto que WooCommerce para que el aviso sea idéntico al suyo.
@@ -1985,6 +1997,7 @@ class APG_Campo_NIF_en_Pedido {
                 'valido_eori' => false,
                 'usar_eori'   => false,
                 'vat_valido'  => true,
+                'provisional' => false,
             );
         }
 
@@ -2413,7 +2426,7 @@ class APG_Campo_NIF_en_Pedido {
 
         // Comprueba el VIES.
         try {
-            $soap       = new SoapClient( 'https://ec.europa.eu/taxation_customs/vies/checkVatService.wsdl' );
+            $soap       = new SoapClient( 'https://ec.europa.eu/taxation_customs/vies/checkVatService.wsdl', array( 'connection_timeout' => 10, 'exceptions' => true ) );
             $respuesta  = $soap->checkVat( [
                 'countryCode'   => $pais,
                 'vatNumber'     => $nif,
@@ -2524,8 +2537,10 @@ class APG_Campo_NIF_en_Pedido {
         }
 
         // Países sin EORI que identifican a las empresas con el número de su registro oficial.
+        // Sólo ellos: Francia, Chequia o Finlandia también tienen registro, pero su EORI se
+        // comprueba en el servicio de la Comisión, que es el que dice si está dado de alta.
         $pais_numero = strtoupper( substr( $nif, 0, 2 ) );
-        if ( APG_NIF_Registros::soporta( $pais_numero ) ) {
+        if ( in_array( $pais_numero, array( 'NO', 'CH', 'TH' ), true ) && APG_NIF_Registros::soporta( $pais_numero ) ) {
             $resultado = APG_NIF_Registros::consulta( $pais_numero, $nif );
 
             // Sin respuesta concluyente no se guarda nada en caché (el registro ya guarda la suya).
@@ -2552,7 +2567,7 @@ class APG_Campo_NIF_en_Pedido {
 		// SOAP UE: EORI de la Unión y de Irlanda del Norte (XI), que HMRC no admite.
         } else {
             try {
-                $soap       = new SoapClient( 'https://ec.europa.eu/taxation_customs/dds2/eos/validation/services/validation?wsdl' );
+                $soap       = new SoapClient( 'https://ec.europa.eu/taxation_customs/dds2/eos/validation/services/validation?wsdl', array( 'connection_timeout' => 10, 'exceptions' => true ) );
                 $respuesta  = $soap->validateEORI( array( 'eori' => $nif ) );
                 // Sin respuesta concluyente no se guarda nada en caché.
                 if ( ! isset( $respuesta->return->result->statusDescr ) ) {

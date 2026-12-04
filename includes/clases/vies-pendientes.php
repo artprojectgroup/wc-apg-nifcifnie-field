@@ -92,7 +92,12 @@ class APG_NIF_VIES_Pendientes {
 	 *
 	 * @return int[]
 	 */
-	public static function lista(): array {
+	public static function lista( bool $fresca = false ): array {
+		if ( $fresca ) {
+			// Sin caché de objetos persistente, get_option() devolvería la copia de esta petición.
+			wp_cache_delete( self::OPCION, 'options' );
+		}
+
 		return array_values( array_unique( array_map( 'absint', (array) get_option( self::OPCION, array() ) ) ) );
 	}
 
@@ -128,7 +133,7 @@ class APG_NIF_VIES_Pendientes {
 		$pedido->add_order_note( __( 'VAT exemption applied without confirmation: VIES did not answer when the order was placed. The VAT number will be checked again every hour.', 'wc-apg-nifcifnie-field' ) );
 		$pedido->save();
 
-		$ids   = self::lista();
+		$ids   = self::lista( true );
 		$ids[] = $pedido->get_id();
 		self::guarda( $ids );
 
@@ -227,6 +232,11 @@ class APG_NIF_VIES_Pendientes {
 
 			$quedan[] = $id;
 		}
+
+		// Las consultas a VIES pueden tardar: entretanto un pedido nuevo ha podido entrar en la
+		// lista. Se vuelve a leer y se conserva lo añadido, para no perderlo al guardar.
+		$nuevos = array_diff( self::lista( true ), $ids );
+		$quedan = array_merge( $quedan, $nuevos );
 
 		self::guarda( $quedan );
 		self::avisa( $avisos );

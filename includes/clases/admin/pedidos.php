@@ -372,7 +372,7 @@ function apg_nif_tablas_meta_pedido() {
 	// con el prefijo. (Antes se dependía de esa propiedad inexistente y la limpieza
 	// nunca llegaba a tocar la tabla HPOS, solo postmeta.)
 	$hpos = $wpdb->prefix . 'wc_orders_meta';
-	// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter
+	// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Sólo comprueba si existe la tabla HPOS; el nombre va con prepare().
 	$existe = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $hpos ) ) );
 	// phpcs:enable
 	if ( $existe ) {
@@ -412,7 +412,7 @@ function apg_nif_hay_meta_duplicados() {
 
 	// Los nombres de tabla y columna provienen de $wpdb y de literales internos
 	// (nunca de entrada del usuario); los valores van con marcadores %s.
-	// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
+	// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Tablas y columnas internas de $wpdb; los valores, con %s.
 	foreach ( apg_nif_tablas_meta_pedido() as $t ) {
 		$tabla = $t['tabla'];
 		$id    = $t['id'];
@@ -473,7 +473,7 @@ function apg_nif_normaliza_meta_duplicados() {
 
 	// Los nombres de tabla y columna provienen de $wpdb y de literales internos
 	// (nunca de entrada del usuario); los valores van con marcadores %s.
-	// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
+	// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Tablas y columnas internas de $wpdb; los valores, con %s.
 	foreach ( apg_nif_tablas_meta_pedido() as $t ) {
 		$tabla = $t['tabla'];
 		$id    = $t['id'];

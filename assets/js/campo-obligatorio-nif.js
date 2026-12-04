@@ -39,14 +39,14 @@ jQuery(function ($) {
         if (requerido) {
             $etiqueta.find('span.optional').remove();
             const $modelo = $('abbr.required').first();
-            $etiqueta.append(' ').append($modelo.length ? $modelo.clone() : $('<abbr class="required">*</abbr>'));
+            $etiqueta.append('\u00A0').append($modelo.length ? $modelo.clone() : $('<abbr class="required">*</abbr>'));
             $fila.addClass('validate-required');
             $input.attr('required', 'required').attr('aria-required', 'true');
         } else {
             $etiqueta.find('abbr.required').remove();
             const $modelo = $('span.optional').first();
             if ($modelo.length) {
-                $etiqueta.append(' ').append($modelo.clone());
+                $etiqueta.append('\u00A0').append($modelo.clone());
             }
             $fila.removeClass('validate-required');
             $input.removeAttr('required').attr('aria-required', 'false');

@@ -281,10 +281,11 @@ class APG_NIF_Registros {
 	 * @param string $base     URL de `datastore_search`.
 	 * @param string $recurso  Identificador del conjunto de datos.
 	 * @param string $columna  Columna que se filtra.
-	 * @param string $valor    Valor buscado.
+	 * @param string        $valor    Valor buscado.
+	 * @param callable|null $vigente  Opcional: recibe la fila encontrada y dice si sigue vigente.
 	 * @return bool|null
 	 */
-	private static function ckan( string $base, string $recurso, string $columna, string $valor ): ?bool {
+	private static function ckan( string $base, string $recurso, string $columna, string $valor, ?callable $vigente = null ): ?bool {
 		$datos = self::json(
 			add_query_arg(
 				array(
@@ -300,7 +301,11 @@ class APG_NIF_Registros {
 			return null;
 		}
 
-		return ! empty( $datos->result->records );
+		if ( empty( $datos->result->records ) ) {
+			return false;
+		}
+
+		return null === $vigente || (bool) call_user_func( $vigente, $datos->result->records[0] );
 	}
 
 	/**
@@ -319,7 +324,16 @@ class APG_NIF_Registros {
 			return null;
 		}
 
-		return self::ckan( 'https://data.gov.sg/api/action/datastore_search', 'd_3f960c10fed6145404ca7b821f263b87', 'uen', $uen );
+		// El conjunto incluye las entidades dadas de baja («Deregistered»): ésas ya no existen.
+		return self::ckan(
+			'https://data.gov.sg/api/action/datastore_search',
+			'd_3f960c10fed6145404ca7b821f263b87',
+			'uen',
+			$uen,
+			static function ( $fila ) {
+				return ! isset( $fila->uen_status_desc ) || 'deregistered' !== strtolower( trim( (string) $fila->uen_status_desc ) );
+			}
+		);
 	}
 
 	/**
@@ -376,7 +390,9 @@ class APG_NIF_Registros {
 			return true;
 		}
 
-		return in_array( $nit[0], array( '8', '9' ), true ) ? false : null;
+		// Un NIT de empresa tiene 9 cifras sin el dígito; una cédula de 8 que empiece por 8 o 9
+		// (las de Bogotá, por ejemplo) es de una persona y su ausencia no dice nada.
+		return 9 === strlen( $nit ) && in_array( $nit[0], array( '8', '9' ), true ) ? false : null;
 	}
 
 	/**

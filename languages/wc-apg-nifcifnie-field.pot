@@ -2,14 +2,14 @@
 # This file is distributed under the GNU General Public License v3 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: WC - APG NIF/CIF/NIE Field 5.0.0\n"
+"Project-Id-Version: WC - APG NIF/CIF/NIE Field 5.0.1\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/wc-apg-nifcifnie-field\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-30T19:33:53+00:00\n"
+"POT-Creation-Date: 2026-12-04T11:29:31+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: wc-apg-nifcifnie-field\n"
@@ -39,80 +39,80 @@ msgstr ""
 msgid "https://artprojectgroup.es/"
 msgstr ""
 
-#: apg-nif.php:243
+#: apg-nif.php:242
 #: includes/admin/funciones-apg.php:112
 msgid "Settings"
 msgstr ""
 
-#: apg-nif.php:244
-#: includes/clases/admin/comprobador.php:96
+#: apg-nif.php:243
+#: includes/clases/admin/comprobador.php:95
 msgid "Tax data check"
 msgstr ""
 
-#: apg-nif.php:269
+#: apg-nif.php:268
 msgid "APG NIF/CIF/NIE field"
 msgstr ""
 
-#: apg-nif.php:270
+#: apg-nif.php:269
 msgid "NIF/CIF/NIE field"
 msgstr ""
 
-#: apg-nif.php:349
+#: apg-nif.php:348
 #: includes/formulario.php:78
 #: includes/formulario.php:80
 msgid "NIF/CIF/NIE number"
 msgstr ""
 
-#: apg-nif.php:350
-#: includes/clases/pedido.php:533
+#: apg-nif.php:349
+#: includes/clases/pedido.php:551
 #: includes/formulario.php:91
 #: includes/formulario.php:93
 msgid "Please enter a valid NIF/CIF/NIE."
 msgstr ""
 
-#: apg-nif.php:364
-#: includes/clases/pedido.php:538
+#: apg-nif.php:363
+#: includes/clases/pedido.php:556
 #: includes/formulario.php:248
 #: includes/formulario.php:260
 #: includes/formulario.php:262
 msgid "NIF/CIF/NIE/VAT number"
 msgstr ""
 
-#: apg-nif.php:365
-#: includes/clases/pedido.php:540
+#: apg-nif.php:364
+#: includes/clases/pedido.php:558
 #: includes/formulario.php:274
 #: includes/formulario.php:276
 #: includes/formulario.php:291
 msgid "Please enter a valid VIES VAT number."
 msgstr ""
 
-#: apg-nif.php:366
-#: includes/clases/pedido.php:541
+#: apg-nif.php:365
+#: includes/clases/pedido.php:559
 #: includes/formulario.php:289
 msgid "Error: maximum number of concurrent requests exceeded."
 msgstr ""
 
-#: apg-nif.php:370
-#: includes/clases/pedido.php:546
+#: apg-nif.php:369
+#: includes/clases/pedido.php:564
 #: includes/formulario.php:432
 #: includes/formulario.php:445
 #: includes/formulario.php:447
 msgid "NIF/CIF/NIE/EORI number"
 msgstr ""
 
-#: apg-nif.php:371
-#: includes/clases/pedido.php:548
+#: apg-nif.php:370
+#: includes/clases/pedido.php:566
 #: includes/formulario.php:460
 #: includes/formulario.php:462
 msgid "Please enter a valid EORI number."
 msgstr ""
 
-#: apg-nif.php:443
+#: apg-nif.php:442
 msgid "This plugin requires WooCommerce active to run!"
 msgstr ""
 
 #. translators: %s: link to the SoapClient PHP class documentation.
-#: apg-nif.php:467
+#: apg-nif.php:466
 #, php-format
 msgid "This plugin requires the %s PHP class active to run!"
 msgstr ""
@@ -212,14 +212,17 @@ msgid "VAT exempt without a valid VAT number"
 msgstr ""
 
 #: includes/clases/admin/comprobador.php:49
+#: includes/clases/class-apg-nif-help.php:86
 msgid "VAT exemption still waiting for VIES"
 msgstr ""
 
 #: includes/clases/admin/comprobador.php:50
+#: includes/clases/class-apg-nif-help.php:87
 msgid "VAT exemption refused by VIES afterwards"
 msgstr ""
 
 #: includes/clases/admin/comprobador.php:51
+#: includes/clases/class-apg-nif-help.php:88
 msgid "VAT exemption never confirmed by VIES"
 msgstr ""
 
@@ -227,25 +230,25 @@ msgstr ""
 msgid "Sorry, you are not allowed to access this page."
 msgstr ""
 
-#: includes/clases/admin/comprobador.php:84
+#: includes/clases/admin/comprobador.php:83
 #: includes/formulario.php:39
 msgid "APG NIF/CIF/NIE field Options."
 msgstr ""
 
-#: includes/clases/admin/comprobador.php:87
+#: includes/clases/admin/comprobador.php:86
 #: includes/formulario.php:45
 msgid "Add to WooCommerce a NIF/CIF/NIE field, validate the field before submission and let the admin configure the billing and shipping forms."
 msgstr ""
 
-#: includes/clases/admin/comprobador.php:97
+#: includes/clases/admin/comprobador.php:96
 msgid "Reviews the orders of a period and tells you what each one lacks to issue a full invoice: tax number, name or company name, full address and VAT breakdown, plus gaps and duplicates in the invoice numbering if you use an invoicing plugin."
 msgstr ""
 
-#: includes/clases/admin/comprobador.php:98
+#: includes/clases/admin/comprobador.php:97
 msgid "This is a diagnosis only. The plugin does not issue, sign or number invoices, and it does not change any order. What an invoice must contain depends on your country and your business: check with your tax advisor before acting on it."
 msgstr ""
 
-#: includes/clases/admin/comprobador.php:107
+#: includes/clases/admin/comprobador.php:106
 msgid "Period"
 msgstr ""
 
@@ -253,39 +256,39 @@ msgstr ""
 msgid "Until"
 msgstr ""
 
-#: includes/clases/admin/comprobador.php:115
-#: includes/clases/admin/comprobador.php:117
+#: includes/clases/admin/comprobador.php:116
+#: includes/clases/admin/comprobador.php:118
 msgid "Order statuses"
 msgstr ""
 
-#: includes/clases/admin/comprobador.php:125
+#: includes/clases/admin/comprobador.php:126
 msgid "Show"
 msgstr ""
 
-#: includes/clases/admin/comprobador.php:126
+#: includes/clases/admin/comprobador.php:127
 msgid "Only orders with something missing"
 msgstr ""
 
-#: includes/clases/admin/comprobador.php:129
+#: includes/clases/admin/comprobador.php:130
 msgid "Check orders"
 msgstr ""
 
-#: includes/clases/admin/comprobador.php:167
+#: includes/clases/admin/comprobador.php:170
 msgid "Choose at least one order status."
 msgstr ""
 
-#: includes/clases/admin/comprobador.php:220
+#: includes/clases/admin/comprobador.php:223
 msgid "Summary"
 msgstr ""
 
 #. translators: %s: maximum number of orders reviewed
-#: includes/clases/admin/comprobador.php:226
+#: includes/clases/admin/comprobador.php:229
 #, php-format
 msgid "The period has more orders than can be reviewed at once: only the %s most recent ones have been checked. Choose a shorter period to see the rest."
 msgstr ""
 
 #. translators: %s: number of orders reviewed
-#: includes/clases/admin/comprobador.php:236
+#: includes/clases/admin/comprobador.php:239
 #, php-format
 msgid "%s order reviewed."
 msgid_plural "%s orders reviewed."
@@ -293,116 +296,116 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of orders with a zero total
-#: includes/clases/admin/comprobador.php:243
+#: includes/clases/admin/comprobador.php:246
 #, php-format
 msgid "%s order with a zero total has been left out, because there is nothing to invoice."
 msgid_plural "%s orders with a zero total have been left out, because there is nothing to invoice."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/clases/admin/comprobador.php:250
-#: includes/clases/admin/comprobador.php:271
+#: includes/clases/admin/comprobador.php:253
+#: includes/clases/admin/comprobador.php:274
 msgid "What is missing"
 msgstr ""
 
-#: includes/clases/admin/comprobador.php:250
-#: includes/clases/admin/comprobador.php:261
+#: includes/clases/admin/comprobador.php:253
+#: includes/clases/admin/comprobador.php:264
 msgid "Orders"
 msgstr ""
 
-#: includes/clases/admin/comprobador.php:258
-#: includes/clases/class-apg-nif-help.php:89
+#: includes/clases/admin/comprobador.php:261
+#: includes/clases/class-apg-nif-help.php:92
 msgid "Invoice numbering"
 msgstr ""
 
-#: includes/clases/admin/comprobador.php:263
+#: includes/clases/admin/comprobador.php:266
 msgid "No order of the period is missing anything."
 msgstr ""
 
-#: includes/clases/admin/comprobador.php:263
+#: includes/clases/admin/comprobador.php:266
 msgid "There are no orders in the period."
 msgstr ""
 
-#: includes/clases/admin/comprobador.php:267
+#: includes/clases/admin/comprobador.php:270
 msgid "Order"
 msgstr ""
 
-#: includes/clases/admin/comprobador.php:268
+#: includes/clases/admin/comprobador.php:271
 msgid "Date"
 msgstr ""
 
-#: includes/clases/admin/comprobador.php:269
+#: includes/clases/admin/comprobador.php:272
 msgid "Total"
 msgstr ""
 
-#: includes/clases/admin/comprobador.php:270
+#: includes/clases/admin/comprobador.php:273
 msgid "NIF/CIF/NIE/VAT"
 msgstr ""
 
-#: includes/clases/admin/comprobador.php:425
+#: includes/clases/admin/comprobador.php:428
 #: includes/formulario.php:406
 msgid "Country / Region"
 msgstr ""
 
-#: includes/clases/admin/comprobador.php:485
+#: includes/clases/admin/comprobador.php:493
 msgid "No invoice numbers found in these orders. The check works with PDF Invoices & Packing Slips for WooCommerce and with WebToffee PDF Invoices; other invoicing plugins can be added with the apg_nif_claves_numero_factura filter."
 msgstr ""
 
 #. translators: 1: orders with an invoice number, 2: orders reviewed
-#: includes/clases/admin/comprobador.php:494
+#: includes/clases/admin/comprobador.php:502
 #, php-format
 msgid "%1$s of %2$s orders have an invoice number. Only the range between the lowest and the highest number of the period is checked."
 msgstr ""
 
-#: includes/clases/admin/comprobador.php:502
+#: includes/clases/admin/comprobador.php:510
 msgid "Series"
 msgstr ""
 
-#: includes/clases/admin/comprobador.php:503
+#: includes/clases/admin/comprobador.php:511
 msgid "Range"
 msgstr ""
 
-#: includes/clases/admin/comprobador.php:504
+#: includes/clases/admin/comprobador.php:512
 msgid "Missing numbers"
 msgstr ""
 
-#: includes/clases/admin/comprobador.php:505
+#: includes/clases/admin/comprobador.php:513
 msgid "Repeated numbers"
 msgstr ""
 
-#: includes/clases/admin/comprobador.php:509
+#: includes/clases/admin/comprobador.php:517
 msgid "No prefix"
 msgstr ""
 
 #: includes/clases/admin/pedidos.php:85
 #: includes/clases/admin/usuario.php:49
-#: includes/clases/pedido.php:531
+#: includes/clases/pedido.php:549
 msgid "NIF/CIF/NIE"
 msgstr ""
 
 #: includes/clases/admin/pedidos.php:118
 #: includes/clases/admin/usuario.php:64
-#: includes/clases/pedido.php:622
+#: includes/clases/pedido.php:694
 msgid "Phone"
 msgstr ""
 
 #: includes/clases/admin/pedidos.php:122
 #: includes/clases/admin/usuario.php:60
-#: includes/clases/pedido.php:602
+#: includes/clases/pedido.php:674
 msgid "Email address"
 msgstr ""
 
-#: includes/clases/admin/pedidos.php:320
+#: includes/clases/admin/pedidos.php:318
 msgid "You do not have sufficient permissions."
 msgstr ""
 
 #: includes/clases/class-apg-nif-help.php:55
-#: includes/clases/class-apg-nif-help.php:113
+#: includes/clases/class-apg-nif-help.php:116
 msgid "More help"
 msgstr ""
 
 #: includes/clases/class-apg-nif-help.php:56
-#: includes/clases/class-apg-nif-help.php:114
+#: includes/clases/class-apg-nif-help.php:117
 msgid "Full documentation"
 msgstr ""
 
@@ -446,366 +449,379 @@ msgstr ""
 msgid "the order was placed without VAT but has no tax number, or one that fails the check."
 msgstr ""
 
-#: includes/clases/class-apg-nif-help.php:91
+#: includes/clases/class-apg-nif-help.php:86
+msgid "VIES did not answer at checkout and the exemption was applied provisionally; the plugin keeps checking the number every hour."
+msgstr ""
+
+#: includes/clases/class-apg-nif-help.php:87
+msgid "the exemption was applied provisionally and VIES later said the number is not valid: the order should have been charged VAT."
+msgstr ""
+
+#: includes/clases/class-apg-nif-help.php:88
+msgid "the exemption was applied provisionally and VIES did not answer within the review period: check the number by hand."
+msgstr ""
+
+#: includes/clases/class-apg-nif-help.php:94
 msgid "The plugin does not number invoices. If you use PDF Invoices & Packing Slips for WooCommerce or WebToffee PDF Invoices, it reads the number they gave each order and looks for missing and repeated numbers. Each series is what surrounds the number (prefix and suffix) plus the year, because many shops start again every January. Only the range between the lowest and the highest number of the period is checked, so choose whole months or years. Another invoicing plugin can be added with the apg_nif_claves_numero_factura filter, which receives the list of order meta keys to read."
 msgstr ""
 
-#: includes/clases/class-apg-nif-help.php:95
+#: includes/clases/class-apg-nif-help.php:98
 msgid "Large shops"
 msgstr ""
 
-#: includes/clases/class-apg-nif-help.php:97
+#: includes/clases/class-apg-nif-help.php:100
 msgid "Up to 1,000 orders are reviewed at once, the most recent of the period, and the screen tells you when there were more. Choose shorter periods, or raise the limit with the apg_nif_comprobador_maximo filter if your server can take it."
 msgstr ""
 
-#: includes/clases/class-apg-nif-help.php:167
+#: includes/clases/class-apg-nif-help.php:170
 msgid "The field"
 msgstr ""
 
-#: includes/clases/class-apg-nif-help.php:169
+#: includes/clases/class-apg-nif-help.php:172
 msgid "How the NIF/CIF/NIE field looks on the billing and shipping forms. Leave any of these boxes empty and the field falls back to the default value shown in grey. The first two boxes leave this screen as soon as you switch the VIES VAT number or the EORI number on: from then on the label of that number is the one in use, for every customer."
 msgstr ""
 
-#: includes/clases/class-apg-nif-help.php:170
+#: includes/clases/class-apg-nif-help.php:173
 #: includes/formulario.php:59
 msgid "Field label"
 msgstr ""
 
-#: includes/clases/class-apg-nif-help.php:170
+#: includes/clases/class-apg-nif-help.php:173
 msgid "the name the customer reads above the field. NIF/CIF/NIE by default."
 msgstr ""
 
-#: includes/clases/class-apg-nif-help.php:171
+#: includes/clases/class-apg-nif-help.php:174
 #: includes/formulario.php:71
 msgid "Field placeholder"
 msgstr ""
 
-#: includes/clases/class-apg-nif-help.php:171
+#: includes/clases/class-apg-nif-help.php:174
 msgid "the hint shown inside the empty field. NIF/CIF/NIE number by default."
 msgstr ""
 
-#: includes/clases/class-apg-nif-help.php:172
+#: includes/clases/class-apg-nif-help.php:175
 #: includes/formulario.php:85
 msgid "Error message"
 msgstr ""
 
-#: includes/clases/class-apg-nif-help.php:172
+#: includes/clases/class-apg-nif-help.php:175
 msgid "what the customer reads when the number is not valid. Please enter a valid NIF/CIF/NIE. by default."
 msgstr ""
 
-#: includes/clases/class-apg-nif-help.php:173
+#: includes/clases/class-apg-nif-help.php:176
 #: includes/formulario.php:98
 msgid "Field priority"
 msgstr ""
 
-#: includes/clases/class-apg-nif-help.php:173
+#: includes/clases/class-apg-nif-help.php:176
 msgid "where the field sits in the form: the lower the number, the higher it goes. It is 31 by default, which places it right after the company name. The screen lists the priorities your other fields are using, so you can pick a number that puts it where you want."
 msgstr ""
 
-#: includes/clases/class-apg-nif-help.php:178
+#: includes/clases/class-apg-nif-help.php:181
 msgid "When it is required"
 msgstr ""
 
-#: includes/clases/class-apg-nif-help.php:180
+#: includes/clases/class-apg-nif-help.php:183
 msgid "Which forms show the field and when the customer is forced to fill it in. Billing and shipping are set separately."
 msgstr ""
 
-#: includes/clases/class-apg-nif-help.php:181
+#: includes/clases/class-apg-nif-help.php:184
 #: includes/formulario.php:127
 msgid "Require billing field?"
 msgstr ""
 
-#: includes/clases/class-apg-nif-help.php:181
+#: includes/clases/class-apg-nif-help.php:184
 msgid "the order cannot be placed without a number on the billing form."
 msgstr ""
 
-#: includes/clases/class-apg-nif-help.php:182
+#: includes/clases/class-apg-nif-help.php:185
 #: includes/formulario.php:140
 msgid "Require billing field from this amount"
 msgstr ""
 
-#: includes/clases/class-apg-nif-help.php:182
+#: includes/clases/class-apg-nif-help.php:185
 msgid "makes the billing field required only for orders of that amount or more, taxes included, even when the box above is unticked. Leave it empty to switch it off. It never affects the shipping form."
 msgstr ""
 
-#: includes/clases/class-apg-nif-help.php:183
+#: includes/clases/class-apg-nif-help.php:186
 #: includes/formulario.php:161
 msgid "Require shipping field?"
 msgstr ""
 
-#: includes/clases/class-apg-nif-help.php:183
+#: includes/clases/class-apg-nif-help.php:186
 msgid "the same, for the shipping form. It only has an effect when the field is shown there."
 msgstr ""
 
-#: includes/clases/class-apg-nif-help.php:184
+#: includes/clases/class-apg-nif-help.php:187
 #: includes/formulario.php:174
 msgid "Show shipping field?"
 msgstr ""
 
-#: includes/clases/class-apg-nif-help.php:184
+#: includes/clases/class-apg-nif-help.php:187
 msgid "adds the field to the shipping form as well. Unticked, the field exists only on the billing form."
 msgstr ""
 
-#: includes/clases/class-apg-nif-help.php:189
+#: includes/clases/class-apg-nif-help.php:192
 msgid "Validation"
 msgstr ""
 
-#: includes/clases/class-apg-nif-help.php:191
+#: includes/clases/class-apg-nif-help.php:194
 msgid "Whether the number is checked before the order goes through, or simply stored as typed."
 msgstr ""
 
-#: includes/clases/class-apg-nif-help.php:192
+#: includes/clases/class-apg-nif-help.php:195
 #: includes/formulario.php:187
 msgid "Validate field?"
 msgstr ""
 
-#: includes/clases/class-apg-nif-help.php:192
+#: includes/clases/class-apg-nif-help.php:195
 msgid "checks that the number is a real NIF, CIF or NIE, letter included, and stops the order with the error message above if it is not. Unticked, anything the customer types is accepted."
 msgstr ""
 
-#: includes/clases/class-apg-nif-help.php:193
+#: includes/clases/class-apg-nif-help.php:196
 #: includes/formulario.php:208
 msgid "Check in official registers?"
 msgstr ""
 
-#: includes/clases/class-apg-nif-help.php:193
-msgid "besides the format, asks the official business register of the customer's country whether the number exists, for the countries that offer a free public register (listed under the box). Only business numbers are looked up: in many countries a private customer's tax number is their identity card number, which is not in these registers, so it is never asked about. Within the European Union this also checks national business numbers that VIES does not know. A number the register does not know stops the order like a wrong one. If the register does not answer, the format decides, so a slow or broken register never blocks a sale. Answers are kept for 30 days, or 1 day when the number does not exist."
-msgstr ""
-
-#: includes/clases/class-apg-nif-help.php:198
-msgid "VIES VAT number"
-msgstr ""
-
-#: includes/clases/class-apg-nif-help.php:200
-msgid "Lets customers from the rest of the European Union enter their VAT number, which is checked live against the VIES register of the European Commission. It needs the SoapClient PHP class: without it the plugin warns you and keeps this switched off. With the EORI number switched on as well, the two boxes that set the label leave this screen, because the EORI ones take over."
+#: includes/clases/class-apg-nif-help.php:196
+msgid "besides the format, asks the official business register of the customer's country whether the number exists, for the countries that offer a free public register (listed under the box). Only business numbers are looked up: in many countries a private customer's tax number is their identity card number, which is not in these registers, so it is never asked about. Within the European Union this also checks national business numbers that VIES does not know. With \"Validate field?\" ticked, a number the register does not know stops the order like a wrong one; without it, the answer only decides a provisional VAT exemption. If the register does not answer, the format decides, so a slow or broken register never blocks a sale. Answers are kept for 30 days, or 1 day when the number does not exist."
 msgstr ""
 
 #: includes/clases/class-apg-nif-help.php:201
+msgid "VIES VAT number"
+msgstr ""
+
+#: includes/clases/class-apg-nif-help.php:203
+msgid "Lets customers from the rest of the European Union enter their VAT number, which is checked live against the VIES register of the European Commission. It needs the SoapClient PHP class: without it the plugin warns you and keeps this switched off. With the EORI number switched on as well, the two boxes that set the label leave this screen, because the EORI ones take over."
+msgstr ""
+
+#: includes/clases/class-apg-nif-help.php:204
 #: includes/formulario.php:226
 msgid "Allow VIES VAT number?"
 msgstr ""
 
-#: includes/clases/class-apg-nif-help.php:201
-msgid "switches the VAT number on. The four settings below only matter once it is ticked."
+#: includes/clases/class-apg-nif-help.php:204
+msgid "switches the VAT number on. The six settings below only matter once it is ticked."
 msgstr ""
 
-#: includes/clases/class-apg-nif-help.php:202
+#: includes/clases/class-apg-nif-help.php:205
 #: includes/formulario.php:239
 msgid "VIES VAT number field label"
 msgstr ""
 
-#: includes/clases/class-apg-nif-help.php:202
+#: includes/clases/class-apg-nif-help.php:205
 msgid "the label the whole field takes, for every customer and not only those outside your country, as soon as the VIES VAT number is switched on. NIF/CIF/NIE/VAT number by default."
 msgstr ""
 
-#: includes/clases/class-apg-nif-help.php:203
+#: includes/clases/class-apg-nif-help.php:206
 #: includes/formulario.php:253
 msgid "VIES VAT number field placeholder"
 msgstr ""
 
-#: includes/clases/class-apg-nif-help.php:203
+#: includes/clases/class-apg-nif-help.php:206
 msgid "the hint inside that field, also NIF/CIF/NIE/VAT number by default."
 msgstr ""
 
-#: includes/clases/class-apg-nif-help.php:204
+#: includes/clases/class-apg-nif-help.php:207
 #: includes/formulario.php:267
 msgid "VIES VAT number error message"
 msgstr ""
 
-#: includes/clases/class-apg-nif-help.php:204
+#: includes/clases/class-apg-nif-help.php:207
 msgid "what the customer reads when VIES answers that the number does not exist. Please enter a valid VIES VAT number. by default."
 msgstr ""
 
-#: includes/clases/class-apg-nif-help.php:205
+#: includes/clases/class-apg-nif-help.php:208
 #: includes/formulario.php:282
 msgid "VIES VAT number request error message"
 msgstr ""
 
-#: includes/clases/class-apg-nif-help.php:205
+#: includes/clases/class-apg-nif-help.php:208
 msgid "what the customer reads when VIES cannot answer because the shop has made too many requests in a short time. This is not a wrong number: it is the register asking you to wait."
 msgstr ""
 
-#: includes/clases/class-apg-nif-help.php:206
+#: includes/clases/class-apg-nif-help.php:209
 #: includes/formulario.php:307
 msgid "Country that decides the VAT exemption"
 msgstr ""
 
-#: includes/clases/class-apg-nif-help.php:206
+#: includes/clases/class-apg-nif-help.php:209
 msgid "the exemption only applies when the sale goes to another country of the European Union, and this setting says which address tells it. Billing address, the default, is how the plugin has always worked, and changing it changes the VAT your customers pay, so do it only if your advisor tells you so. With the address WooCommerce uses, the plugin follows WooCommerce > Settings > Tax > Calculate tax based on: if that is the shipping address, a customer billed in your country with a VAT number from another one and shipping there gets the exemption; local pickup counts as a sale in your country, as it does for WooCommerce; and a cart with only virtual or downloadable products has no shipping address, so the billing country decides, which is where the business that buys a digital service is based. In both cases a VAT number shipped to your own country never gets the exemption, and the VAT number always belongs to the billing country."
 msgstr ""
 
-#: includes/clases/class-apg-nif-help.php:207
+#: includes/clases/class-apg-nif-help.php:210
 #: includes/formulario.php:333
 msgid "If VIES does not answer"
 msgstr ""
 
-#: includes/clases/class-apg-nif-help.php:207
+#: includes/clases/class-apg-nif-help.php:210
 msgid "what happens when the VIES service of the customer's country is down or busy, which happens often with some countries. Charge VAT, the default, lets the order go through with VAT and tells the customer so. Apply the exemption and check the number later places the order without VAT, as long as the number has a valid format, and checks it again in VIES every hour for up to 7 days: the result is written in the order notes, and the Tax data check tab lists the orders still waiting, the ones VIES refused and the ones it never confirmed. If the number turns out not to be valid, or VIES never answers, the site administrator gets an email to sort out the VAT with the customer."
 msgstr ""
 
-#: includes/clases/class-apg-nif-help.php:212
+#: includes/clases/class-apg-nif-help.php:215
 msgid "EORI number"
 msgstr ""
 
-#: includes/clases/class-apg-nif-help.php:214
+#: includes/clases/class-apg-nif-help.php:217
 msgid "The number customs uses to identify a business that imports or exports. Useful for shops that sell to companies outside the European Union."
 msgstr ""
 
-#: includes/clases/class-apg-nif-help.php:215
+#: includes/clases/class-apg-nif-help.php:218
 #: includes/formulario.php:350
 msgid "Allow EORI number?"
 msgstr ""
 
-#: includes/clases/class-apg-nif-help.php:215
+#: includes/clases/class-apg-nif-help.php:218
 msgid "switches the EORI number on. The four settings below only matter once it is ticked."
 msgstr ""
 
-#: includes/clases/class-apg-nif-help.php:216
+#: includes/clases/class-apg-nif-help.php:219
 #: includes/formulario.php:398
 msgid "Countries to validate EORI number"
 msgstr ""
 
-#: includes/clases/class-apg-nif-help.php:216
+#: includes/clases/class-apg-nif-help.php:219
 msgid "the countries whose customers are asked for an EORI number. Leave the list empty and no country is asked for it."
 msgstr ""
 
-#: includes/clases/class-apg-nif-help.php:217
+#: includes/clases/class-apg-nif-help.php:220
 #: includes/formulario.php:423
 msgid "EORI number field label"
 msgstr ""
 
-#: includes/clases/class-apg-nif-help.php:217
+#: includes/clases/class-apg-nif-help.php:220
 msgid "the label the whole field takes as soon as the EORI number is switched on, over the VIES one when both are on. NIF/CIF/NIE/EORI number by default."
 msgstr ""
 
-#: includes/clases/class-apg-nif-help.php:218
+#: includes/clases/class-apg-nif-help.php:221
 #: includes/formulario.php:438
 msgid "EORI number field placeholder"
 msgstr ""
 
-#: includes/clases/class-apg-nif-help.php:218
+#: includes/clases/class-apg-nif-help.php:221
 msgid "the hint inside that field, also NIF/CIF/NIE/EORI number by default."
 msgstr ""
 
-#: includes/clases/class-apg-nif-help.php:219
+#: includes/clases/class-apg-nif-help.php:222
 #: includes/formulario.php:453
 msgid "EORI number error message"
 msgstr ""
 
-#: includes/clases/class-apg-nif-help.php:219
+#: includes/clases/class-apg-nif-help.php:222
 msgid "what the customer reads when the EORI number is not valid. Please enter a valid EORI number. by default."
 msgstr ""
 
-#: includes/clases/class-apg-nif-help.php:224
+#: includes/clases/class-apg-nif-help.php:227
 msgid "Tools"
 msgstr ""
 
-#: includes/clases/class-apg-nif-help.php:226
+#: includes/clases/class-apg-nif-help.php:229
 msgid "A one-off repair for shops that come from an older version of the plugin."
 msgstr ""
 
-#: includes/clases/class-apg-nif-help.php:227
+#: includes/clases/class-apg-nif-help.php:230
 #: includes/formulario.php:495
 msgid "Fix duplicate NIF metadata"
 msgstr ""
 
-#: includes/clases/class-apg-nif-help.php:227
+#: includes/clases/class-apg-nif-help.php:230
 msgid "removes the duplicated billing_nif and shipping_nif rows that older versions of the plugin left behind on orders placed through Checkout Blocks. You only need it if your shop took orders that way before updating, it can be run as many times as you like, and on a shop with many orders it takes a while."
 msgstr ""
 
-#: includes/clases/pedido.php:532
+#: includes/clases/pedido.php:550
 msgctxt "placeholder"
 msgid "NIF/CIF/NIE number"
 msgstr ""
 
-#: includes/clases/pedido.php:539
+#: includes/clases/pedido.php:557
 msgctxt "placeholder"
 msgid "NIF/CIF/NIE/VAT number"
 msgstr ""
 
-#: includes/clases/pedido.php:547
+#: includes/clases/pedido.php:565
 msgctxt "placeholder"
 msgid "NIF/CIF/NIE/EORI number"
 msgstr ""
 
 #. translators: %s is the field label (e.g., NIF/CIF/NIE)
-#: includes/clases/pedido.php:706
+#: includes/clases/pedido.php:613
+#: includes/clases/pedido.php:778
 #, php-format
 msgid "%s (optional)"
 msgstr ""
 
-#: includes/clases/pedido.php:1063
-#: includes/clases/pedido.php:2053
+#: includes/clases/pedido.php:1136
+#: includes/clases/pedido.php:2188
 msgid "Invalid nonce."
 msgstr ""
 
-#: includes/clases/pedido.php:1604
+#: includes/clases/pedido.php:1712
 msgid "Shipping details"
 msgstr ""
 
 #. translators: %s: field label
-#: includes/clases/pedido.php:1737
+#: includes/clases/pedido.php:1850
 #, php-format
 msgid "%s is a required field."
 msgstr ""
 
-#: includes/clases/pedido.php:1833
+#: includes/clases/pedido.php:1958
 msgid "We could not validate the VAT number in VIES at this time. The order can continue with VAT applied."
 msgstr ""
 
-#: includes/clases/pedido.php:1834
+#: includes/clases/pedido.php:1959
 msgid "We could not validate the VAT number in VIES at this time. The VAT exemption is applied and the number will be checked later."
 msgstr ""
 
-#: includes/clases/pedido.php:2045
-#: includes/clases/pedido.php:2093
+#: includes/clases/pedido.php:2180
+#: includes/clases/pedido.php:2225
 msgid "Invalid context."
 msgstr ""
 
-#: includes/clases/vies-pendientes.php:128
+#: includes/clases/vies-pendientes.php:133
 msgid "VAT exemption applied without confirmation: VIES did not answer when the order was placed. The VAT number will be checked again every hour."
 msgstr ""
 
 #. translators: %s: VAT number.
-#: includes/clases/vies-pendientes.php:204
+#: includes/clases/vies-pendientes.php:209
 #, php-format
 msgid "VIES has confirmed the VAT number %s: the VAT exemption of this order is correct."
 msgstr ""
 
 #. translators: %s: VAT number.
-#: includes/clases/vies-pendientes.php:212
+#: includes/clases/vies-pendientes.php:217
 #, php-format
 msgid "VIES says the VAT number %s is not valid: this order should have been charged VAT."
 msgstr ""
 
-#: includes/clases/vies-pendientes.php:222
+#: includes/clases/vies-pendientes.php:227
 msgid "VIES has not answered within the review period: check the VAT number by hand to confirm the VAT exemption."
 msgstr ""
 
-#: includes/clases/vies-pendientes.php:257
+#: includes/clases/vies-pendientes.php:267
 msgid "VIES says the VAT number is not valid: the order should have been charged VAT."
 msgstr ""
 
-#: includes/clases/vies-pendientes.php:258
+#: includes/clases/vies-pendientes.php:268
 msgid "VIES has not answered for days: check the VAT number by hand."
 msgstr ""
 
 #. translators: %s: order number.
-#: includes/clases/vies-pendientes.php:264
+#: includes/clases/vies-pendientes.php:274
 #, php-format
 msgid "Order #%s"
 msgstr ""
 
-#: includes/clases/vies-pendientes.php:269
+#: includes/clases/vies-pendientes.php:279
 msgid "VAT exemptions to review"
 msgstr ""
 
-#: includes/clases/vies-pendientes.php:270
+#: includes/clases/vies-pendientes.php:280
 msgid "These orders were placed without VAT while VIES was not answering, and could not be confirmed afterwards:"
 msgstr ""
 
 #. translators: %s: site name.
-#: includes/clases/vies-pendientes.php:275
+#: includes/clases/vies-pendientes.php:285
 #, php-format
 msgid "[%s] VAT exemptions to review"
 msgstr ""
@@ -878,7 +894,7 @@ msgid "Check if you want to validate the field before submission."
 msgstr ""
 
 #: includes/formulario.php:210
-msgid "Besides the format, asks the official business register of the customer's country whether the number exists. Only for countries with a free public register, and only for business numbers: a private customer's number is never looked up."
+msgid "Besides the format, asks the official business register of the customer's country whether the number exists. Only for countries with a free public register, and only for business numbers: a private customer's number is never looked up. It only stops the order with \"Validate field?\" ticked."
 msgstr ""
 
 #. translators: %s: list of countries.

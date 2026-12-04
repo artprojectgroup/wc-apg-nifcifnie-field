@@ -9,7 +9,7 @@ Tags: nif, cif, nie, eori, vies
 Requires at least: 5.0
 
 Tested up to: 7.2
-Stable tag: 5.0.0
+Stable tag: 5.0.1
 
 Requires PHP: 7.4
 
@@ -201,6 +201,19 @@ Probado con WordPress 7.2, WooCommerce 11.3.1 y PHP 8.5, con compras reales en e
 **WC - APG NIF/CIF/NIE Field** es un plugin gratuito. **Art Project Group** no proporciona soporte técnico gratuito, pero ofrece un servicio de [soporte técnico](https://artprojectgroup.es/tienda/soporte-tecnico) de pago para instalación y configuración.
 
 ## Changelog
+
+### 5.0.1
+
+- Corregido: los números de IVA neerlandeses e irlandeses con + o * perdían esos signos desde la 5.0.0 y se guardaban y comprobaban mal.
+- Corregido: los números escritos con cifras árabes, persas o de ancho completo se borraban en el checkout.
+- Corregido: con el EORI activado, los EORI franceses, checos y finlandeses vuelven a comprobarse en el servicio EORI de la Comisión Europea, no en el registro mercantil.
+- Corregido: el NIT colombiano de una persona que empieza por 8 o 9 ya no bloquea el pedido, y las empresas de Singapur dadas de baja ya no cuentan como existentes.
+- Corregido: un pedido pendiente de VIES podía salirse de la revisión horaria si entraba mientras ésta se ejecutaba.
+- Corregido: en el comprobador fiscal, los números con el año detrás (15/2026) forman una sola serie, el año de la factura sigue la zona horaria de la tienda y los números repetidos muestran el número de pedido.
+- Corregido: el NIF ya no se exige cuando un editor de campos del checkout lo ha quitado del formulario.
+- Mejorado: ayuda contextual de los tres avisos de VIES del comprobador, de los registros oficiales (sólo bloquean el pedido con «¿Validar campo?» marcado) y de los seis ajustes que dependen del número VIES.
+- Seguridad: el límite opcional de comprobaciones por minuto cuenta la IP real del visitante, no la de cabeceras que él puede falsificar.
+- Compatibilidad: exención provisional de VIES en el checkout de bloques con WooCommerce anterior a la 7.2, y límite de 10 segundos para conectar con VIES y EORI.
 
 ### 5.0.0
 

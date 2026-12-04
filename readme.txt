@@ -4,7 +4,7 @@ Donate link: https://artprojectgroup.com/shop/donation
 Tags: nif, cif, nie, eori, vies
 Requires at least: 5.0
 Tested up to: 7.2
-Stable tag: 5.0.0
+Stable tag: 5.0.1
 Requires PHP: 7.4
 WC requires at least: 5.6
 WC tested up to: 11.3.1
@@ -187,6 +187,18 @@ Tested on WordPress 7.2, WooCommerce 11.3.1 and PHP 8.5, with real purchases in 
 5. Contextual help in the Help tab, with a panel for every section of the settings.
 
 == Changelog ==
+= 5.0.1 =
+* Fixed: Dutch and Irish VAT numbers with + or * lost those signs since 5.0.0, so they were saved and checked wrong.
+* Fixed: numbers typed with Arabic, Persian or full-width digits were wiped in the checkout.
+* Fixed: with EORI on, French, Czech and Finnish EORI numbers are checked again in the European Commission EORI service, not in the business register.
+* Fixed: a Colombian personal NIT starting with 8 or 9 no longer stops the order, and Singapore companies struck off the register no longer count as existing.
+* Fixed: an order waiting for VIES could drop out of the hourly review if it arrived while the review was running.
+* Fixed: in the tax data check, numbers with the year after them (15/2026) form one series, the invoice year follows the shop time zone and repeated numbers show the order number.
+* Fixed: the NIF is no longer required when a checkout field editor has removed it from the form.
+* Improved: contextual help for the three VIES warnings of the tax data check, for the official registers (they only stop the order with "Validate field?" ticked) and for the six settings that depend on the VIES VAT number.
+* Security: the optional limit of VAT number checks per minute now counts the real visitor IP, not one taken from headers the visitor can forge.
+* Compatibility: provisional VIES exemption in the block checkout with WooCommerce older than 7.2, and a 10-second connection limit for VIES and EORI.
+
 = 5.0.0 =
 * New: Tax data check tab in the plugin settings that lists what each order lacks to issue a full invoice and finds gaps and duplicates in the invoice numbering. It only reads: it does not issue, sign or number invoices.
 * New: "Country that decides the VAT exemption" setting, to make the VIES exemption follow the address WooCommerce uses to calculate taxes. Billing address stays as the default, so nothing changes unless you choose it.
@@ -557,6 +569,9 @@ Tested on WordPress 7.2, WooCommerce 11.3.1 and PHP 8.5, with real purchases in 
 * Initial version.
 
 == Upgrade Notice ==
+= 5.0.1 =
+* Security fix: a stored XSS through the NIF field. Update from 4.18.1 or earlier as soon as possible; from 5.0.0 it fixes Dutch and Irish VAT numbers with + or * and several checkout and tax data check details.
+
 = 5.0.0 =
 * Security fix: a stored XSS through the NIF field. Also, the checkout behaves differently in some stores: more VIES numbers remove VAT, Checkout Field Editor and FunnelKit no longer let orders through without a valid NIF, and 27 more countries are validated.
 

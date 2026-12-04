@@ -83,6 +83,9 @@ class APG_NIF_Help {
 					__( 'No VAT broken down and no exemption recorded', 'wc-apg-nifcifnie-field' )    => __( 'an order inside the European Union with taxes switched on, a total above zero, no tax and no VAT exemption. Sales outside the European Union are not flagged.', 'wc-apg-nifcifnie-field' ),
 					__( 'Tax line without its rate stored', 'wc-apg-nifcifnie-field' )                => __( 'the order keeps the tax amount but not the percentage, which happens with orders from before WooCommerce 3.7.', 'wc-apg-nifcifnie-field' ),
 					__( 'VAT exempt without a valid VAT number', 'wc-apg-nifcifnie-field' )           => __( 'the order was placed without VAT but has no tax number, or one that fails the check.', 'wc-apg-nifcifnie-field' ),
+					__( 'VAT exemption still waiting for VIES', 'wc-apg-nifcifnie-field' )            => __( 'VIES did not answer at checkout and the exemption was applied provisionally; the plugin keeps checking the number every hour.', 'wc-apg-nifcifnie-field' ),
+					__( 'VAT exemption refused by VIES afterwards', 'wc-apg-nifcifnie-field' )        => __( 'the exemption was applied provisionally and VIES later said the number is not valid: the order should have been charged VAT.', 'wc-apg-nifcifnie-field' ),
+					__( 'VAT exemption never confirmed by VIES', 'wc-apg-nifcifnie-field' )           => __( 'the exemption was applied provisionally and VIES did not answer within the review period: check the number by hand.', 'wc-apg-nifcifnie-field' ),
 				),
 			),
 			'numbering' => array(
@@ -190,7 +193,7 @@ class APG_NIF_Help {
 				'items' => array(
 					__( 'Whether the number is checked before the order goes through, or simply stored as typed.', 'wc-apg-nifcifnie-field' ),
 					__( 'Validate field?', 'wc-apg-nifcifnie-field' ) => __( 'checks that the number is a real NIF, CIF or NIE, letter included, and stops the order with the error message above if it is not. Unticked, anything the customer types is accepted.', 'wc-apg-nifcifnie-field' ),
-					__( 'Check in official registers?', 'wc-apg-nifcifnie-field' ) => __( 'besides the format, asks the official business register of the customer\'s country whether the number exists, for the countries that offer a free public register (listed under the box). Only business numbers are looked up: in many countries a private customer\'s tax number is their identity card number, which is not in these registers, so it is never asked about. Within the European Union this also checks national business numbers that VIES does not know. A number the register does not know stops the order like a wrong one. If the register does not answer, the format decides, so a slow or broken register never blocks a sale. Answers are kept for 30 days, or 1 day when the number does not exist.', 'wc-apg-nifcifnie-field' ),
+					__( 'Check in official registers?', 'wc-apg-nifcifnie-field' ) => __( 'besides the format, asks the official business register of the customer\'s country whether the number exists, for the countries that offer a free public register (listed under the box). Only business numbers are looked up: in many countries a private customer\'s tax number is their identity card number, which is not in these registers, so it is never asked about. Within the European Union this also checks national business numbers that VIES does not know. With "Validate field?" ticked, a number the register does not know stops the order like a wrong one; without it, the answer only decides a provisional VAT exemption. If the register does not answer, the format decides, so a slow or broken register never blocks a sale. Answers are kept for 30 days, or 1 day when the number does not exist.', 'wc-apg-nifcifnie-field' ),
 				),
 			),
 
@@ -198,7 +201,7 @@ class APG_NIF_Help {
 				'title' => __( 'VIES VAT number', 'wc-apg-nifcifnie-field' ),
 				'items' => array(
 					__( 'Lets customers from the rest of the European Union enter their VAT number, which is checked live against the VIES register of the European Commission. It needs the SoapClient PHP class: without it the plugin warns you and keeps this switched off. With the EORI number switched on as well, the two boxes that set the label leave this screen, because the EORI ones take over.', 'wc-apg-nifcifnie-field' ),
-					__( 'Allow VIES VAT number?', 'wc-apg-nifcifnie-field' )                  => __( 'switches the VAT number on. The four settings below only matter once it is ticked.', 'wc-apg-nifcifnie-field' ),
+					__( 'Allow VIES VAT number?', 'wc-apg-nifcifnie-field' )                  => __( 'switches the VAT number on. The six settings below only matter once it is ticked.', 'wc-apg-nifcifnie-field' ),
 					__( 'VIES VAT number field label', 'wc-apg-nifcifnie-field' )             => __( 'the label the whole field takes, for every customer and not only those outside your country, as soon as the VIES VAT number is switched on. NIF/CIF/NIE/VAT number by default.', 'wc-apg-nifcifnie-field' ),
 					__( 'VIES VAT number field placeholder', 'wc-apg-nifcifnie-field' )       => __( 'the hint inside that field, also NIF/CIF/NIE/VAT number by default.', 'wc-apg-nifcifnie-field' ),
 					__( 'VIES VAT number error message', 'wc-apg-nifcifnie-field' )           => __( 'what the customer reads when VIES answers that the number does not exist. Please enter a valid VIES VAT number. by default.', 'wc-apg-nifcifnie-field' ),

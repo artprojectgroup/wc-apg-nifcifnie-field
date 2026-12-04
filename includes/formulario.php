@@ -207,7 +207,7 @@ $tab = 1;
                     <label for="apg_nif_settings[validacion_registro]">
                         <?php esc_html_e( 'Check in official registers?', 'wc-apg-nifcifnie-field' ); ?>
                         <span class="woocommerce-help-tip"
-                            data-tip="<?php esc_attr_e( 'Besides the format, asks the official business register of the customer\'s country whether the number exists. Only for countries with a free public register, and only for business numbers: a private customer\'s number is never looked up.', 'wc-apg-nifcifnie-field' ); ?>"></span>
+                            data-tip="<?php esc_attr_e( 'Besides the format, asks the official business register of the customer\'s country whether the number exists. Only for countries with a free public register, and only for business numbers: a private customer\'s number is never looked up. It only stops the order with "Validate field?" ticked.', 'wc-apg-nifcifnie-field' ); ?>"></span>
                     </label>
                 </th>
                 <td class="forminp"><input id="apg_nif_settings[validacion_registro]" name="apg_nif_settings[validacion_registro]"

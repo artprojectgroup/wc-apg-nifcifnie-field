@@ -465,9 +465,14 @@ class APG_NIF_Comprobador {
 				$fecha = $pedido->get_date_created()->getTimestamp();
 			}
 
+			// El año en la zona horaria de la tienda: en UTC, una factura del 1 de enero a las
+			// 00:30 en Madrid contaría en el año anterior.
+			$momento = new DateTime( '@' . ( $fecha > 0 ? $fecha : time() ) );
+			$momento->setTimezone( new DateTimeZone( wc_timezone_string() ) );
+
 			return array(
 				'numero' => $numero,
-				'anio'   => (int) gmdate( 'Y', $fecha > 0 ? $fecha : time() ),
+				'anio'   => (int) $momento->format( 'Y' ),
 				'pedido' => $pedido->get_id(),
 			);
 		}
@@ -514,7 +519,14 @@ class APG_NIF_Comprobador {
 			$texto  = empty( $faltan ) ? '—' : implode( ', ', array_slice( $faltan, 0, 50 ) ) . ( count( $faltan ) > 50 ? ' (+' . number_format_i18n( count( $faltan ) - 50 ) . ')' : '' );
 			$repes  = array();
 			foreach ( $serie['duplicados'] as $numero => $pedidos ) {
-				$repes[] = $numero . ' (#' . implode( ', #', $pedidos ) . ')';
+				// El número de pedido que ve la tienda, que con un plugin de numeración
+				// secuencial no es el ID interno.
+				$numeros_pedido = array();
+				foreach ( $pedidos as $id_pedido ) {
+					$del_pedido       = wc_get_order( $id_pedido );
+					$numeros_pedido[] = $del_pedido ? $del_pedido->get_order_number() : $id_pedido;
+				}
+				$repes[] = $numero . ' (#' . implode( ', #', $numeros_pedido ) . ')';
 			}
 
 			echo '<tr><td>' . esc_html( $nombre ) . '</td>';
