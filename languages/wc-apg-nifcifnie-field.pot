@@ -2,14 +2,14 @@
 # This file is distributed under the GNU General Public License v3 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: WC - APG NIF/CIF/NIE Field 5.0.1\n"
+"Project-Id-Version: WC - APG NIF/CIF/NIE Field 5.0.2\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/wc-apg-nifcifnie-field\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-04T11:29:31+00:00\n"
+"POT-Creation-Date: 2026-12-06T16:32:50+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: wc-apg-nifcifnie-field\n"
@@ -63,14 +63,18 @@ msgstr ""
 msgid "NIF/CIF/NIE number"
 msgstr ""
 
+#. translators: %s: default value of the setting.
 #: apg-nif.php:349
+#: includes/clases/class-apg-nif-help.php:175
 #: includes/clases/pedido.php:551
 #: includes/formulario.php:91
 #: includes/formulario.php:93
 msgid "Please enter a valid NIF/CIF/NIE."
 msgstr ""
 
+#. translators: %s: default value of the setting.
 #: apg-nif.php:363
+#: includes/clases/class-apg-nif-help.php:205
 #: includes/clases/pedido.php:556
 #: includes/formulario.php:248
 #: includes/formulario.php:260
@@ -78,7 +82,9 @@ msgstr ""
 msgid "NIF/CIF/NIE/VAT number"
 msgstr ""
 
+#. translators: %s: default value of the setting.
 #: apg-nif.php:364
+#: includes/clases/class-apg-nif-help.php:207
 #: includes/clases/pedido.php:558
 #: includes/formulario.php:274
 #: includes/formulario.php:276
@@ -92,7 +98,9 @@ msgstr ""
 msgid "Error: maximum number of concurrent requests exceeded."
 msgstr ""
 
+#. translators: %s: default value of the setting.
 #: apg-nif.php:369
+#: includes/clases/class-apg-nif-help.php:220
 #: includes/clases/pedido.php:564
 #: includes/formulario.php:432
 #: includes/formulario.php:445
@@ -100,7 +108,9 @@ msgstr ""
 msgid "NIF/CIF/NIE/EORI number"
 msgstr ""
 
+#. translators: %s: default value of the setting.
 #: apg-nif.php:370
+#: includes/clases/class-apg-nif-help.php:222
 #: includes/clases/pedido.php:566
 #: includes/formulario.php:460
 #: includes/formulario.php:462
@@ -377,8 +387,10 @@ msgstr ""
 msgid "No prefix"
 msgstr ""
 
+#. translators: %s: default value of the setting.
 #: includes/clases/admin/pedidos.php:85
 #: includes/clases/admin/usuario.php:49
+#: includes/clases/class-apg-nif-help.php:173
 #: includes/clases/pedido.php:549
 msgid "NIF/CIF/NIE"
 msgstr ""
@@ -486,33 +498,50 @@ msgstr ""
 msgid "Field label"
 msgstr ""
 
+#. translators: %s: default value of the setting.
 #: includes/clases/class-apg-nif-help.php:173
-msgid "the name the customer reads above the field. NIF/CIF/NIE by default."
+#, php-format
+msgid "the name the customer reads above the field. By default: \"%s\""
 msgstr ""
 
+#. translators: %s: default value of the setting.
 #: includes/clases/class-apg-nif-help.php:174
 #: includes/formulario.php:71
 msgid "Field placeholder"
 msgstr ""
 
+#. translators: %s: default value of the setting.
 #: includes/clases/class-apg-nif-help.php:174
-msgid "the hint shown inside the empty field. NIF/CIF/NIE number by default."
+#, php-format
+msgid "the hint shown inside the empty field. By default: \"%s\""
 msgstr ""
 
+#. translators: %s: default value of the setting.
+#: includes/clases/class-apg-nif-help.php:174
+#: includes/clases/pedido.php:550
+msgctxt "placeholder"
+msgid "NIF/CIF/NIE number"
+msgstr ""
+
+#. translators: %s: default value of the setting.
 #: includes/clases/class-apg-nif-help.php:175
 #: includes/formulario.php:85
 msgid "Error message"
 msgstr ""
 
+#. translators: %s: default value of the setting.
 #: includes/clases/class-apg-nif-help.php:175
-msgid "what the customer reads when the number is not valid. Please enter a valid NIF/CIF/NIE. by default."
+#, php-format
+msgid "what the customer reads when the number is not valid. By default: \"%s\""
 msgstr ""
 
+#. translators: %s: default value of the setting.
 #: includes/clases/class-apg-nif-help.php:176
 #: includes/formulario.php:98
 msgid "Field priority"
 msgstr ""
 
+#. translators: %s: default value of the setting.
 #: includes/clases/class-apg-nif-help.php:176
 msgid "where the field sits in the form: the lower the number, the higher it goes. It is 31 by default, which places it right after the company name. The screen lists the priorities your other fields are using, so you can pick a number that puts it where you want."
 msgstr ""
@@ -609,33 +638,51 @@ msgstr ""
 msgid "VIES VAT number field label"
 msgstr ""
 
+#. translators: %s: default value of the setting.
 #: includes/clases/class-apg-nif-help.php:205
-msgid "the label the whole field takes, for every customer and not only those outside your country, as soon as the VIES VAT number is switched on. NIF/CIF/NIE/VAT number by default."
+#, php-format
+msgid "the label the whole field takes, for every customer and not only those outside your country, as soon as the VIES VAT number is switched on. By default: \"%s\""
 msgstr ""
 
+#. translators: %s: default value of the setting.
 #: includes/clases/class-apg-nif-help.php:206
 #: includes/formulario.php:253
 msgid "VIES VAT number field placeholder"
 msgstr ""
 
+#. translators: %s: default value of the setting.
 #: includes/clases/class-apg-nif-help.php:206
-msgid "the hint inside that field, also NIF/CIF/NIE/VAT number by default."
+#: includes/clases/class-apg-nif-help.php:221
+#, php-format
+msgid "the hint inside that field. By default: \"%s\""
 msgstr ""
 
+#. translators: %s: default value of the setting.
+#: includes/clases/class-apg-nif-help.php:206
+#: includes/clases/pedido.php:557
+msgctxt "placeholder"
+msgid "NIF/CIF/NIE/VAT number"
+msgstr ""
+
+#. translators: %s: default value of the setting.
 #: includes/clases/class-apg-nif-help.php:207
 #: includes/formulario.php:267
 msgid "VIES VAT number error message"
 msgstr ""
 
+#. translators: %s: default value of the setting.
 #: includes/clases/class-apg-nif-help.php:207
-msgid "what the customer reads when VIES answers that the number does not exist. Please enter a valid VIES VAT number. by default."
+#, php-format
+msgid "what the customer reads when VIES answers that the number does not exist. By default: \"%s\""
 msgstr ""
 
+#. translators: %s: default value of the setting.
 #: includes/clases/class-apg-nif-help.php:208
 #: includes/formulario.php:282
 msgid "VIES VAT number request error message"
 msgstr ""
 
+#. translators: %s: default value of the setting.
 #: includes/clases/class-apg-nif-help.php:208
 msgid "what the customer reads when VIES cannot answer because the shop has made too many requests in a short time. This is not a wrong number: it is the register asking you to wait."
 msgstr ""
@@ -689,26 +736,35 @@ msgstr ""
 msgid "EORI number field label"
 msgstr ""
 
+#. translators: %s: default value of the setting.
 #: includes/clases/class-apg-nif-help.php:220
-msgid "the label the whole field takes as soon as the EORI number is switched on, over the VIES one when both are on. NIF/CIF/NIE/EORI number by default."
+#, php-format
+msgid "the label the whole field takes as soon as the EORI number is switched on, over the VIES one when both are on. By default: \"%s\""
 msgstr ""
 
+#. translators: %s: default value of the setting.
 #: includes/clases/class-apg-nif-help.php:221
 #: includes/formulario.php:438
 msgid "EORI number field placeholder"
 msgstr ""
 
+#. translators: %s: default value of the setting.
 #: includes/clases/class-apg-nif-help.php:221
-msgid "the hint inside that field, also NIF/CIF/NIE/EORI number by default."
+#: includes/clases/pedido.php:565
+msgctxt "placeholder"
+msgid "NIF/CIF/NIE/EORI number"
 msgstr ""
 
+#. translators: %s: default value of the setting.
 #: includes/clases/class-apg-nif-help.php:222
 #: includes/formulario.php:453
 msgid "EORI number error message"
 msgstr ""
 
+#. translators: %s: default value of the setting.
 #: includes/clases/class-apg-nif-help.php:222
-msgid "what the customer reads when the EORI number is not valid. Please enter a valid EORI number. by default."
+#, php-format
+msgid "what the customer reads when the EORI number is not valid. By default: \"%s\""
 msgstr ""
 
 #: includes/clases/class-apg-nif-help.php:227
@@ -728,21 +784,6 @@ msgstr ""
 msgid "removes the duplicated billing_nif and shipping_nif rows that older versions of the plugin left behind on orders placed through Checkout Blocks. You only need it if your shop took orders that way before updating, it can be run as many times as you like, and on a shop with many orders it takes a while."
 msgstr ""
 
-#: includes/clases/pedido.php:550
-msgctxt "placeholder"
-msgid "NIF/CIF/NIE number"
-msgstr ""
-
-#: includes/clases/pedido.php:557
-msgctxt "placeholder"
-msgid "NIF/CIF/NIE/VAT number"
-msgstr ""
-
-#: includes/clases/pedido.php:565
-msgctxt "placeholder"
-msgid "NIF/CIF/NIE/EORI number"
-msgstr ""
-
 #. translators: %s is the field label (e.g., NIF/CIF/NIE)
 #: includes/clases/pedido.php:613
 #: includes/clases/pedido.php:778
@@ -751,30 +792,30 @@ msgid "%s (optional)"
 msgstr ""
 
 #: includes/clases/pedido.php:1136
-#: includes/clases/pedido.php:2188
+#: includes/clases/pedido.php:2189
 msgid "Invalid nonce."
 msgstr ""
 
-#: includes/clases/pedido.php:1712
+#: includes/clases/pedido.php:1713
 msgid "Shipping details"
 msgstr ""
 
 #. translators: %s: field label
-#: includes/clases/pedido.php:1850
+#: includes/clases/pedido.php:1851
 #, php-format
 msgid "%s is a required field."
 msgstr ""
 
-#: includes/clases/pedido.php:1958
+#: includes/clases/pedido.php:1959
 msgid "We could not validate the VAT number in VIES at this time. The order can continue with VAT applied."
 msgstr ""
 
-#: includes/clases/pedido.php:1959
+#: includes/clases/pedido.php:1960
 msgid "We could not validate the VAT number in VIES at this time. The VAT exemption is applied and the number will be checked later."
 msgstr ""
 
-#: includes/clases/pedido.php:2180
-#: includes/clases/pedido.php:2225
+#: includes/clases/pedido.php:2181
+#: includes/clases/pedido.php:2226
 msgid "Invalid context."
 msgstr ""
 

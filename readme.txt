@@ -4,7 +4,7 @@ Donate link: https://artprojectgroup.com/shop/donation
 Tags: nif, cif, nie, eori, vies
 Requires at least: 5.0
 Tested up to: 7.2
-Stable tag: 5.0.1
+Stable tag: 5.0.2
 Requires PHP: 7.4
 WC requires at least: 5.6
 WC tested up to: 11.3.1
@@ -187,6 +187,8 @@ Tested on WordPress 7.2, WooCommerce 11.3.1 and PHP 8.5, with real purchases in 
 5. Contextual help in the Help tab, with a panel for every section of the settings.
 
 == Changelog ==
+= 5.0.2 =
+* The contextual help shows the default label, placeholder and error message of each field as the customer reads them, in their own language.
 = 5.0.1 =
 * Fixed: Dutch and Irish VAT numbers with + or * lost those signs since 5.0.0, so they were saved and checked wrong.
 * Fixed: numbers typed with Arabic, Persian or full-width digits were wiped in the checkout.

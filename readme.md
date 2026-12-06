@@ -9,7 +9,7 @@ Tags: nif, cif, nie, eori, vies
 Requires at least: 5.0
 
 Tested up to: 7.2
-Stable tag: 5.0.1
+Stable tag: 5.0.2
 
 Requires PHP: 7.4
 
@@ -201,6 +201,10 @@ Probado con WordPress 7.2, WooCommerce 11.3.1 y PHP 8.5, con compras reales en e
 **WC - APG NIF/CIF/NIE Field** es un plugin gratuito. **Art Project Group** no proporciona soporte técnico gratuito, pero ofrece un servicio de [soporte técnico](https://artprojectgroup.es/tienda/soporte-tecnico) de pago para instalación y configuración.
 
 ## Changelog
+
+### 5.0.2
+
+- La ayuda contextual muestra la etiqueta, el marcador de posición y el mensaje de error por defecto de cada campo tal como los lee el cliente, en su idioma.
 
 ### 5.0.1
 
